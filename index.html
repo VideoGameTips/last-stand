@@ -2,66 +2,90 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Last Stand — Zombie Outbreak</title>
 <!-- the bar of sushigamelab.com: back, rankings, language, account. On any other site there is no such file, and the game plays without. -->
 <script src="/sushi.js" data-game="last-stand" data-needs="computer"></script>
 <script src="zh.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-body{background:#000;overflow:hidden;font-family:Georgia,serif;user-select:none}
-canvas{display:block;cursor:pointer}
-#ui{position:fixed;bottom:0;left:0;right:0;height:108px;background:rgba(5,5,5,.96);border-top:1px solid #333;display:none;align-items:center;padding:8px 10px;gap:6px;overflow-x:auto}
-#ui.show{display:flex}
-#stats{min-width:160px;padding-right:10px;border-right:1px solid #333;display:flex;flex-direction:column;gap:3px;font-family:'Courier New',monospace;font-size:12px}
-.sBtn{background:#111;border:2px solid #333;color:#ccc;padding:6px 10px;cursor:pointer;border-radius:4px;text-align:center;min-width:100px;max-width:185px;font-family:'Courier New',monospace;flex-shrink:0}
-.sBtn:hover{background:#1c1c1c;border-color:#555}
-.sBtn.cant{opacity:.35;cursor:not-allowed}
-.sBtn.sel{background:#222;box-shadow:0 0 8px currentColor}
-.sBtn .n{font-size:13px;font-weight:bold}
-.sBtn .c{font-size:11px;color:#ffd700}
-.sBtn .d{font-size:11px;line-height:1.25;color:#999}
-#dialog{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.7);z-index:10}
+:root{--sans:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+body{background:#000;overflow:hidden;font-family:Georgia,"Songti SC",serif;user-select:none}
+button{font-family:var(--sans);cursor:pointer}
+canvas{display:block;cursor:pointer;width:100vw;height:100vh}
+#ui{position:fixed;bottom:0;left:0;right:0;background:rgba(8,10,12,.96);border-top:1px solid #333;display:none;padding:0 10px 8px;font-family:var(--sans)}
+#ui.show{display:block}
+.tabs{display:flex;align-items:center;gap:4px;height:40px}
+.tab{background:none;border:0;border-bottom:3px solid transparent;color:#aaa;font-size:15px;padding:8px 14px 6px;white-space:nowrap}
+.tab:hover{color:#fff}
+.tab.sel{color:#fff;border-bottom-color:#e2483c}
+.hint{margin-left:auto;color:#aaa;font-size:14px;white-space:nowrap}
+.hint.now{color:#ffd466;font-weight:bold}
+.shelf{display:flex;gap:6px}
+.sBtn{background:#14171a;border:2px solid #33383d;color:#ccc;padding:7px 8px;border-radius:6px;text-align:center;flex:1 1 0;min-width:0;max-width:190px;height:88px;display:flex;flex-direction:column;justify-content:center;gap:2px}
+.sBtn:hover{background:#20252a;border-color:#667}
+.sBtn.cant{opacity:.5}
+.sBtn.sel{background:#2b2714;border-color:#ffd466}
+.sBtn .n{font-size:15px;font-weight:bold;line-height:1.15}
+.sBtn .c{font-size:14px;color:#ffd700;line-height:1.2}
+.sBtn .d{font-size:13px;line-height:1.2;color:#b4b8bc}
+#dialog{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.7);z-index:10;padding:12px}
 #dialog.show{display:flex}
-#dialogBox{background:#0a0a0a;border:1px solid #555;padding:30px 40px;border-radius:8px;max-width:560px;text-align:center;box-shadow:0 0 60px rgba(200,50,50,.3)}
-#dialogBox h2{color:#fff;font-size:30px;margin-bottom:6px;letter-spacing:2px}
-#dialogBox .sub{color:#888;font-size:14px;margin-bottom:18px;font-style:italic}
-#dialogBox .story{color:#ccc;font-size:15px;line-height:1.8;margin-bottom:24px;white-space:pre-line}
-#dialogBox button{padding:10px 28px;font-size:15px;cursor:pointer;background:#1a3a1a;border:2px solid #4a9a4a;color:#8ce88c;border-radius:4px;margin:4px;font-family:Georgia,serif;letter-spacing:1px}
+#dialogBox{background:#0a0a0a;border:1px solid #555;padding:28px 36px;border-radius:8px;max-width:640px;max-height:92vh;overflow-y:auto;text-align:center;box-shadow:0 0 60px rgba(200,50,50,.3)}
+#dialogBox h2{color:#fff;font-size:30px;margin-bottom:6px}
+#dialogBox .sub{color:#aaa;font-size:16px;margin-bottom:18px}
+#dialogBox .story{color:#ddd;font-size:16px;line-height:1.8;margin-bottom:22px;white-space:pre-line}
+#dialogBox .sub:empty,#dialogBox .story:empty{display:none}
+#dialogBox button{padding:10px 26px;font-size:16px;background:#1a3a1a;border:2px solid #4a9a4a;color:#a6f0a6;border-radius:6px;margin:4px}
 #dialogBox button:hover{background:#254a25}
-#dialogBox button.danger{background:#3a1a1a;border-color:#9a4a4a;color:#e88c8c}
-#waveMsg{position:fixed;top:128px;left:50%;transform:translateX(-50%);width:max-content;max-width:92vw;text-align:center;font-size:26px;letter-spacing:3px;font-weight:bold;text-shadow:0 0 15px #000;display:none;z-index:5}
+#dialogBox button.danger{background:#3a1a1a;border-color:#9a4a4a;color:#f0a0a0}
+#dialogBox button.quiet{background:none;border-color:#666;color:#ddd}
+#dialogBox button.land{padding:7px 12px;font-size:14px;margin:3px}
+#endRank{margin:0 0 20px}
+#waveMsg{position:fixed;bottom:190px;left:50%;transform:translateX(-50%);width:max-content;max-width:92vw;text-align:center;font:bold 20px/1.3 var(--sans);background:rgba(0,0,0,.72);padding:8px 18px;border-radius:8px;display:none;z-index:5;pointer-events:none}
 #hud{position:fixed;top:10px;right:10px;color:#ccc;font-size:13px;text-align:right;background:rgba(0,0,0,.75);padding:10px 14px;border-radius:4px;border:1px solid #333;display:none;line-height:1.7;font-family:'Courier New',monospace;min-width:180px}
 #hud.show{display:block}
-#topbar{position:fixed;top:0;left:0;right:0;height:40px;background:linear-gradient(to bottom,rgba(0,0,0,.95),rgba(0,0,0,.3));color:#ccc;padding:10px 20px 10px 64px;font-size:13px;display:none;justify-content:space-between;align-items:center;z-index:3;font-family:'Courier New',monospace}
+#topbar{position:fixed;top:0;left:0;right:0;height:48px;background:rgba(8,10,12,.88);color:#ddd;padding:0 12px 0 72px;font:16px var(--sans);display:none;gap:24px;align-items:center;z-index:3;white-space:nowrap}
 #topbar.show{display:flex}
-.day{color:#c33;font-weight:bold;letter-spacing:2px;font-size:14px}
-#leaveBtn{position:fixed;top:50px;right:10px;display:none;padding:6px 14px;background:#1a2a3a;border:1px solid #4a7;color:#9cf;border-radius:4px;cursor:pointer;font-family:'Courier New',monospace;font-size:12px;z-index:4}
+#dayText{color:#fff;font-weight:bold;font-size:18px}
+#goldText{color:#ffd700;font-weight:bold}
+#lostText{color:#f77;font-weight:bold}
+#statusText{color:#fb6}
+#pauseBtn{margin-left:auto;background:#20252a;border:1px solid #556;color:#fff;font-size:15px;padding:6px 16px;border-radius:6px}
+#pauseBtn:hover{background:#2c3339}
+#leaveBtn{position:fixed;top:50px;right:10px;display:none;padding:6px 14px;background:#1a2a3a;border:1px solid #4a7;color:#9cf;border-radius:4px;font-size:13px;z-index:4}
 #leaveBtn.show{display:block}
 #leaveBtn:hover{background:#2a4a5a}
-#playerHotbar{position:fixed;bottom:118px;left:50%;transform:translateX(-50%);display:none;gap:6px;z-index:5;font-family:'Courier New',monospace}
+#skipBtn{position:fixed;right:20px;bottom:20px;background:none;border:1px solid #666;color:#ccc;font-size:15px;padding:8px 16px;border-radius:6px}
+#skipBtn:hover{color:#fff;border-color:#aaa}
+#playerHotbar{position:fixed;bottom:146px;left:50%;transform:translateX(-50%);display:none;gap:4px;z-index:5;flex-wrap:wrap;justify-content:center;width:max-content;max-width:98vw}
 #playerHotbar.show{display:flex}
-.hbSlot{position:relative;width:72px;height:64px;background:rgba(10,10,10,.92);border:2px solid #333;border-radius:4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#ccc;padding:4px}
-.hbSlot:hover{border-color:#555;background:rgba(20,20,20,.95)}
-.hbSlot.sel{border-color:#fc6;box-shadow:0 0 10px #fc6}
-.hbSlot .hbName{font-size:11px;text-align:center;line-height:1.15;font-weight:bold}
-.hbSlot .hbStat{font-size:11px;color:#999;margin-top:3px}
-.hbSlot .hbX{position:absolute;top:1px;right:2px;width:14px;height:14px;background:#400;border:1px solid #722;color:#f88;font-size:9px;line-height:11px;text-align:center;border-radius:2px;cursor:pointer;display:none;font-weight:bold}
-.hbSlot:hover .hbX{display:block}
-.hbSlot .hbX:hover{background:#722;color:#fcc}
+.hbSlot{background:rgba(10,12,14,.88);border:2px solid #33383d;border-radius:6px;font-size:13px;font-weight:bold;padding:5px 7px;white-space:nowrap}
+.hbSlot:hover{border-color:#667}
+.hbSlot.sel{border-color:#ffd466;background:#2b2714}
+.hbSlot i{font-style:normal;color:#fff;margin-left:6px}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="topbar"><span class="day" id="dayText">☣ DAY 0</span><span id="statusText" style="color:#888"></span></div>
+<div id="topbar"><span id="dayText"></span><span id="goldText"></span><span id="lostText"></span><span id="statusText"></span><button id="pauseBtn">Pause</button></div>
+<button id="skipBtn">Skip the story</button>
 <div id="hud"></div>
-<button id="leaveBtn">↩ Return to map (troops keep fighting)</button>
+<button id="leaveBtn">Return to map (troops keep fighting)</button>
 <div id="waveMsg"></div>
 <div id="ui"></div>
 <div id="playerHotbar"></div>
 <div id="dialog"><div id="dialogBox"><h2 id="dTitle"></h2><div class="sub" id="dSub"></div><div class="story" id="dStory"></div><div id="dBtns"></div></div></div>
 <script>
 const canvas=document.getElementById('c'),ctx=canvas.getContext('2d');
-function resize(){canvas.width=innerWidth;canvas.height=innerHeight}
+// The game counts in the pixels of the page, VW wide and VH high. The canvas has as many as the screen can show.
+let VW=0,VH=0;
+function resize(){
+  const sharp=Math.min(2,window.devicePixelRatio||1);
+  VW=innerWidth;VH=innerHeight;
+  canvas.width=Math.round(VW*sharp);canvas.height=Math.round(VH*sharp);
+  ctx.setTransform(sharp,0,0,sharp,0,0);
+}
 resize();addEventListener('resize',resize);
 
 // ── WORLD MAP ────────────────────────────────────────────────────────────
@@ -243,39 +267,39 @@ const WEAPONS=[
 
 // World-map strategic builds (static + mobile divisions with retreat AI)
 const WORLD_BUILDS=[
-{id:'cannon',name:'Artillery',cost:250,range:135,minRange:50,dmg:30,rate:75,color:'#fc6',hp:120,desc:'Static · long range · cannot fire on close zombies'},
-{id:'mine',name:'Land Mine',cost:60,range:22,dmg:140,rate:0,color:'#a86028',hp:1,aoe:48,armTime:30,desc:'Static · arms in 0.5s, detonates on first zombie · friendly fire'},
-{id:'decoy',name:'Decoy Beacon',cost:150,range:160,dmg:0,rate:0,color:'#9ff',hp:1,duration:600,desc:'Static · lures nearby hordes for 10s · saves cities / buys time'},
-{id:'fort',name:'Fort',cost:750,range:110,dmg:35,rate:80,color:'#a89060',hp:500,coverRadius:70,coverMul:.35,desc:'Static · cannon + cover aura (−65% bite dmg)'},
-{id:'fob',name:'Forward Base',cost:500,income:2,radius:120,color:'#7af',hp:400,desc:'+gold income · destructible'},
-{id:'wire',name:'Barbed Wire',cost:100,radius:40,slow:.35,dmg:.15,color:'#bbb',desc:'500km · slows + bleeds hordes'},
-{id:'hospital',name:'Field Hospital',cost:400,radius:90,heal:.08,color:'#4cf',desc:'Heals divs · 50% reanimate'},
-{id:'checkpoint',name:'Checkpoint',cost:150,radius:55,blockR:18,slow:.45,dmg:.06,color:'#fc4',desc:'Reroutes + slows + light dmg'},
-{id:'rifle-div',name:'Rifle Div',cost:300,range:65,dmg:18,rate:30,cooldown:30,color:'#4af',mobile:true,spd:.45,hp:200,retreat:30,desc:'Mobile infantry'},
-{id:'ar-div',name:'AR Div',cost:380,range:70,dmg:12,rate:12,color:'#6cf',mobile:true,spd:.42,hp:210,retreat:32,desc:'Assault rifle · burst fire'},
-{id:'transport',name:'Transport',cost:580,range:60,dmg:8,rate:25,color:'#9b6',mobile:true,spd:.6,hp:220,retreat:0,splitInto:'rifle-div',splitCount:2,splitTrigger:90,desc:'Fast · drops 2 Rifle Divs · keeps fighting'},
-{id:'fav-div',name:'Fast Attack',cost:450,range:75,dmg:10,rate:10,color:'#fd6',mobile:true,spd:.7,hp:180,retreat:30,desc:'Light buggy · very fast'},
-{id:'sniper-div',name:'Sniper Div',cost:450,range:140,dmg:60,rate:90,color:'#fa6',mobile:true,spd:.35,hp:140,retreat:55,desc:'Long-range'},
-{id:'apc-div',name:'Armored Vehicle',cost:550,range:70,dmg:22,rate:25,color:'#9b8',mobile:true,spd:.3,hp:350,retreat:18,desc:'APC · tough mid-armor'},
-{id:'mg-div',name:'MG Div',cost:550,range:75,dmg:9,rate:6,color:'#f55',mobile:true,spd:.3,hp:220,retreat:35,unlockDay:13,desc:'Rapid fire · day 13+'},
-{id:'rpg-div',name:'RPG Div',cost:600,range:100,dmg:75,rate:80,aoe:40,color:'#fb4',mobile:true,spd:.35,hp:180,retreat:42,unlockDay:13,desc:'Rockets · AOE · day 13+'},
-{id:'gatling-div',name:'Gatling Div',cost:700,range:80,dmg:6,rate:3,color:'#e36',mobile:true,spd:.25,hp:240,retreat:38,unlockDay:13,desc:'Minigun · shred · day 13+'},
-{id:'tank-div',name:'Tank Div',cost:700,range:80,dmg:55,rate:55,color:'#7c4',mobile:true,spd:.25,hp:500,retreat:14,unlockDay:13,desc:'Heavy armor · day 13+'},
-{id:'arty-truck',name:'Artillery Truck',cost:850,range:170,dmg:95,rate:95,aoe:55,minRange:35,color:'#8a6',mobile:true,spd:.32,hp:280,retreat:55,unlockDay:13,desc:'Long-range mobile howitzer · AOE splash · day 13+'},
-{id:'ak-plane',name:'AK Plane',cost:650,range:110,dmg:14,rate:5,color:'#aaa',mobile:true,air:true,spd:.7,hp:160,retreat:0,unlockDay:13,desc:'Fast aerial AK · day 13+'},
-{id:'bomber',name:'Bomber',cost:900,range:130,dmg:90,rate:120,aoe:55,color:'#aaa',mobile:true,air:true,spd:.45,hp:240,retreat:0,unlockDay:20,desc:'AOE bombs · day 20+'},
-{id:'gunship',name:'Gunship',cost:750,range:115,dmg:18,rate:15,color:'#aaa',mobile:true,air:true,spd:.55,hp:200,retreat:0,unlockDay:13,desc:'Aerial gunship · 4 shots/sec · rifle dmg · day 13+'},
-{id:'pyro',name:'Pyro Gunner',cost:570,range:75,dmg:6,rate:3,aoe:35,color:'#f63',mobile:true,spd:.36,hp:240,retreat:45,unlockDay:20,desc:'Flame · AOE rapid · day 20+'},
-{id:'mech',name:'Combat Mech',cost:1500,range:95,dmg:7,rate:4,color:'#cdd',mobile:true,spd:.32,hp:350,retreat:25,noInfect:true,unlockCheck:'chinaThreat',desc:'Dual MG · armored · cannot turn'},
-{id:'a254',name:'A254',cost:8000,range:160,dmg:0,rate:9999,color:'#b8c0c8',mobile:true,spd:25,hp:700,retreat:0,noInfect:true,a254:true,desc:'A254 ULTIMATE · 5 missile bays + 2 indep MGs · 700 HP'},
-{id:'baguette-div',name:'Baguette Div',cost:280,range:28,dmg:32,rate:22,color:'#e8c070',mobile:true,spd:.42,hp:200,retreat:0,desc:'Melee · whacks zombies with baguettes'},
-{id:'laser-div',name:'Laser Gun Div',cost:1200,range:115,dmg:38,rate:14,color:'#9ff',mobile:true,spd:.34,hp:210,retreat:30,unlockDay:67,desc:'Energy beam · day 67+'},
+{id:'cannon',name:'Artillery',cost:250,range:135,minRange:50,dmg:30,rate:75,color:'#fc6',hp:120,desc:'Far shots, misses what is close'},
+{id:'mine',name:'Land Mine',cost:60,range:22,dmg:140,rate:0,color:'#a86028',hp:1,aoe:48,armTime:30,desc:'Blows up under them, hurts friends too'},
+{id:'decoy',name:'Decoy Beacon',cost:150,range:160,dmg:0,rate:0,color:'#9ff',hp:1,duration:600,desc:'Pulls zombies here for 10 s'},
+{id:'fort',name:'Fort',cost:750,range:110,dmg:35,rate:80,color:'#a89060',hp:500,coverRadius:70,coverMul:.35,desc:'A cannon, and cover for troops'},
+{id:'fob',name:'Forward Base',cost:500,income:2,radius:120,color:'#7af',hp:400,desc:'Earns $10 a second'},
+{id:'wire',name:'Barbed Wire',cost:100,radius:40,slow:.35,dmg:.15,color:'#bbb',desc:'Slows them, hurts a little'},
+{id:'hospital',name:'Field Hospital',cost:400,radius:90,heal:.08,color:'#4cf',desc:'Heals troops, fewer turn'},
+{id:'checkpoint',name:'Checkpoint',cost:150,radius:55,blockR:18,slow:.45,dmg:.06,color:'#fc4',desc:'Slows them, sends them around'},
+{id:'rifle-div',name:'Rifle Div',cost:300,range:65,dmg:18,rate:30,cooldown:30,color:'#4af',mobile:true,spd:.45,hp:200,retreat:30,desc:'Plain soldiers'},
+{id:'ar-div',name:'AR Div',cost:380,range:70,dmg:12,rate:12,color:'#6cf',mobile:true,spd:.42,hp:210,retreat:32,desc:'Quick bursts'},
+{id:'transport',name:'Transport',cost:580,range:60,dmg:8,rate:25,color:'#9b6',mobile:true,spd:.6,hp:220,retreat:0,splitInto:'rifle-div',splitCount:2,splitTrigger:90,desc:'Fast, drops 2 rifle teams'},
+{id:'fav-div',name:'Fast Attack',cost:450,range:75,dmg:10,rate:10,color:'#fd6',mobile:true,spd:.7,hp:180,retreat:30,desc:'Small and very fast'},
+{id:'sniper-div',name:'Sniper Div',cost:450,range:140,dmg:60,rate:90,color:'#fa6',mobile:true,spd:.35,hp:140,retreat:55,desc:'Shoots far'},
+{id:'apc-div',name:'Armored Vehicle',cost:550,range:70,dmg:22,rate:25,color:'#9b8',mobile:true,spd:.3,hp:350,retreat:18,desc:'Takes many hits'},
+{id:'mg-div',name:'MG Div',cost:550,range:75,dmg:9,rate:6,color:'#f55',mobile:true,spd:.3,hp:220,retreat:35,unlockDay:13,desc:'Fires fast'},
+{id:'rpg-div',name:'RPG Div',cost:600,range:100,dmg:75,rate:80,aoe:40,color:'#fb4',mobile:true,spd:.35,hp:180,retreat:42,unlockDay:13,desc:'Rockets, wide blast'},
+{id:'gatling-div',name:'Gatling Div',cost:700,range:80,dmg:6,rate:3,color:'#e36',mobile:true,spd:.25,hp:240,retreat:38,unlockDay:13,desc:'Fires even faster'},
+{id:'tank-div',name:'Tank Div',cost:700,range:80,dmg:55,rate:55,color:'#7c4',mobile:true,spd:.25,hp:500,retreat:14,unlockDay:13,desc:'Very tough'},
+{id:'arty-truck',name:'Artillery Truck',cost:850,range:170,dmg:95,rate:95,aoe:55,minRange:35,color:'#8a6',mobile:true,spd:.32,hp:280,retreat:55,unlockDay:13,desc:'A cannon on wheels'},
+{id:'ak-plane',name:'AK Plane',cost:650,range:110,dmg:14,rate:5,color:'#aaa',mobile:true,air:true,spd:.7,hp:160,retreat:0,unlockDay:13,desc:'Fast plane, quick fire'},
+{id:'bomber',name:'Bomber',cost:900,range:130,dmg:90,rate:120,aoe:55,color:'#aaa',mobile:true,air:true,spd:.45,hp:240,retreat:0,unlockDay:20,desc:'Bombs, wide blast'},
+{id:'gunship',name:'Gunship',cost:750,range:115,dmg:18,rate:15,color:'#aaa',mobile:true,air:true,spd:.55,hp:200,retreat:0,unlockDay:13,desc:'Helicopter, 4 shots a second'},
+{id:'pyro',name:'Pyro Gunner',cost:570,range:75,dmg:6,rate:3,aoe:35,color:'#f63',mobile:true,spd:.36,hp:240,retreat:45,unlockDay:20,desc:'Burns whole groups'},
+{id:'mech',name:'Combat Mech',cost:1500,range:95,dmg:7,rate:4,color:'#cdd',mobile:true,spd:.32,hp:350,retreat:25,noInfect:true,unlockCheck:'chinaThreat',desc:'Two guns, never turns'},
+{id:'a254',name:'A254',cost:8000,range:160,dmg:0,rate:9999,color:'#b8c0c8',mobile:true,spd:25,hp:700,retreat:0,noInfect:true,a254:true,desc:'The strongest: 5 missiles, 2 guns'},
+{id:'baguette-div',name:'Baguette Div',cost:280,range:28,dmg:32,rate:22,color:'#e8c070',mobile:true,spd:.42,hp:200,retreat:0,desc:'Hits them with bread'},
+{id:'laser-div',name:'Laser Gun Div',cost:1200,range:115,dmg:38,rate:14,color:'#9ff',mobile:true,spd:.34,hp:210,retreat:30,unlockDay:67,desc:'A beam that fires fast'},
 // ── NAVAL UNITS ── deploy on WATER, move on water, target hordes/zones on land.
 // Double-click any ship to take manual pilot control; double-click again to release.
-{id:'destroyer',name:'Destroyer',cost:800,range:135,minRange:30,dmg:60,rate:50,color:'#6fa0c0',naval:true,mobile:true,spd:.50,hp:350,retreat:0,unlockDay:20,desc:'Fast warship · 2× artillery · day 20+'},
-{id:'battleship',name:'Battleship',cost:1300,range:140,minRange:30,dmg:80,rate:45,mgRange:75,mgDmg:8,mgRate:5,color:'#4e6478',naval:true,mobile:true,spd:.40,hp:600,retreat:0,unlockDay:25,desc:'2× artillery + MG · day 25+'},
-{id:'carrier-ship',name:'Transport Carrier',cost:900,range:70,dmg:9,rate:25,color:'#7d8a5a',naval:true,mobile:true,spd:.55,hp:400,retreat:0,deployUnit:'rifle-div',deployCount:2,deployExtras:[{type:'mg-div',count:1}],deployTrigger:60,unlockDay:18,desc:'Drops 2 Rifle Divs + 1 MG Div on shore · keeps fighting'},
-{id:'aircraft-carrier',name:'Aircraft Carrier',cost:2000,range:130,minRange:30,dmg:30,rate:75,color:'#586b7a',naval:true,mobile:true,spd:.35,hp:800,retreat:0,deployUnit:'ak-plane',deployCount:3,deployTrigger:80,unlockDay:30,desc:'Cannon + 3 AK planes near shore · day 30+'}
+{id:'destroyer',name:'Destroyer',cost:800,range:135,minRange:30,dmg:60,rate:50,color:'#6fa0c0',naval:true,mobile:true,spd:.50,hp:350,retreat:0,unlockDay:20,desc:'Fast ship, big gun'},
+{id:'battleship',name:'Battleship',cost:1300,range:140,minRange:30,dmg:80,rate:45,mgRange:75,mgDmg:8,mgRate:5,color:'#4e6478',naval:true,mobile:true,spd:.40,hp:600,retreat:0,unlockDay:25,desc:'Big guns and a machine gun'},
+{id:'carrier-ship',name:'Transport Carrier',cost:900,range:70,dmg:9,rate:25,color:'#7d8a5a',naval:true,mobile:true,spd:.55,hp:400,retreat:0,deployUnit:'rifle-div',deployCount:2,deployExtras:[{type:'mg-div',count:1}],deployTrigger:60,unlockDay:18,desc:'Lands 3 teams on the shore'},
+{id:'aircraft-carrier',name:'Aircraft Carrier',cost:2000,range:130,minRange:30,dmg:30,rate:75,color:'#586b7a',naval:true,mobile:true,spd:.35,hp:800,retreat:0,deployUnit:'ak-plane',deployCount:3,deployTrigger:80,unlockDay:30,desc:'A cannon and 3 planes'}
 ];
 // What a thing on the map is, by its id. Asked thousands of times a frame, so no searching through the list.
 const BUILD_BY_ID=new Map(WORLD_BUILDS.map(b=>[b.id,b]));
@@ -304,7 +328,7 @@ const PLAYER_WORLD_WEAPONS={
   grenade:{name:'Grenade',color:'#7c4',dmg:80,range:120,cooldown:60,aoe:45,visual:'thrown',kind:'thrown'},
   warper:{name:'Warper',color:'#c9f',dmg:0,range:0,cooldown:60,aoe:0,visual:'warper',kind:'warper'},
 };
-// Hotbar of equippable weapons — initialized with all weapons; user can remove via UI.
+// The weapons of the player's own division, as they stand in the bar.
 const playerHotbar=Object.keys(PLAYER_WORLD_WEAPONS);
 // Player ability state (Q = grenade toss, R = Warper portals).
 const playerGrenades=[];   // {x,y,tx,ty,t,dur,fuse}
@@ -319,7 +343,7 @@ const INTRO=[
 {t:'DAY 0',s:'Kinshasa, DR Congo',b:'A nurse at Mama Yemo Hospital reports patients\nwith unusual aggression and bite wounds.\nShe is the first victim.'},
 {t:'DAY 3',s:'Central Africa',b:'The WHO declares an emergency.\nHospitals overwhelmed. Cities fall.\nThe dead do not stay dead.'},
 {t:'DAY 9',s:'Worldwide',b:'The infection crosses every ocean.\nGovernments collapse. Borders close.\nHordes move between cities.'},
-{t:'DAY 14',s:'UN Rapid Response Command',b:'You command the last organized force.\nMap: artillery, bases, mobile divisions.\nCities: rifles, snipers, MGs, tanks, heavies.\nDefend many cities at once.\nHold the line.'}
+{t:'DAY 14',s:'UN Rapid Response Command',b:'You command the last army.\nBuy cannons, bases and troops, and put them on the map.\nWalk with W A S D, shoot with E.\nWhen half of all countries are lost, it is over.\nHold the line.'}
 ];
 let wCam={x:MAP_W/2+200,y:MAP_H/2,zoom:.45};
 let worldDay=0,worldTimer=0,hordeSpawnTimer=1200; // 20s prep
@@ -624,6 +648,9 @@ const dlgEl=document.getElementById('dialog'),dlgTitle=document.getElementById('
 const waveMsgEl=document.getElementById('waveMsg');
 const leaveBtn=document.getElementById('leaveBtn');
 leaveBtn.onclick=()=>returnToMap();
+document.getElementById('pauseBtn').onclick=e=>{e.currentTarget.blur();pauseGame()};
+const goldText=document.getElementById('goldText'),lostText=document.getElementById('lostText'),skipBtn=document.getElementById('skipBtn');
+skipBtn.onclick=()=>{introStep=0;showCountryPicker()};
 
 let dlgCity=null; // the open dialog is about this country, as it was then: {city,status}
 let dlgEsc=null;  // what Esc does in the open dialog
@@ -779,19 +806,20 @@ function spawnPlayerDivision(){
   worldStructures.push({type:'rifle-div',x,y,cooldown:0,hp:rifleDef.hp,maxHp:rifleDef.hp,target:null,_player:true,_weapon:'rifle',_gatWarm:0});
 }
 function showCountryPicker(){
-  dlgTitle.textContent='SELECT YOUR COUNTRY';
+  dlgTitle.textContent='Choose your country';
   dlgSub.textContent='Your division will fly its flag';
   dlgStory.textContent='';
   dlgBtns.innerHTML='';
-  dlgBtns.style.maxHeight='60vh';dlgBtns.style.overflowY='auto';
+  skipBtn.style.display='none';
   getPlayableCountries().forEach(c=>{
     const e=document.createElement('button');
     e.textContent=c.name;
-    e.style.padding='6px 14px';e.style.fontSize='13px';e.style.margin='3px';
+    e.className='land';
     e.onclick=()=>{
       playerCountry=c.id;
       hideDialog();
-      dlgBtns.style.maxHeight='';dlgBtns.style.overflowY='';
+      // The whole map, or on a wide window as much of it as is as wide as the window.
+      wCam={x:MAP_W/2+(VW<MAP_W*.5?200:0),y:MAP_H/2,zoom:Math.max(.45,VW/MAP_W)};
       screen='worldmap';topbar.classList.add('show');buildWorldUI();uiEl.classList.add('show');
       spawnPlayerDivision();
       paused=false;
@@ -816,21 +844,21 @@ function cityDialog(id){
   if(wc.status==='fallen'&&(wc.fallTimer||0)>0){showFallenChoiceDialog(id);return}
   const head=def.country+' — Population: '+def.pop;
   if(wc.evacuated){
-    showDialog(def.name.toUpperCase(),head,'✓ Civilians have been evacuated.\nIf this country falls it will not become a pandemic zone.',[
+    showDialog(def.name,head,'Everyone is safely away.\nIf this country falls, it will not become a pandemic zone.',[
       {label:'OK',onClick:hideDialog}
     ]);return;
   }
   if(wc.evacuating){
     const sec=Math.ceil((wc.evacTimer||0)/60);
-    showDialog(def.name.toUpperCase(),head,`▲ Evacuation in progress — ${sec}s remaining.`,[
+    showDialog(def.name,head,`People are leaving: ${sec} s to go.`,[
       {label:'OK',onClick:hideDialog}
     ]);return;
   }
   const isWarned=wc.status==='warned';
-  const intro=isWarned?'⚠ HORDE INBOUND. Civilians can still be evacuated.\n\n':'⚠ Country is under attack. Evacuation is risky but possible.\n\n';
-  showDialog(def.name.toUpperCase(),head,intro+def.flavor,[
-    {label:`▲ EVACUATE CIVILIANS ($${EVAC_COST}) — 15s`,onClick:()=>startEvacuation(id)},
-    {label:'BACK',danger:true,onClick:hideDialog}
+  const intro=isWarned?'Zombies are on the way. There is still time to leave.\n\n':'Under attack. People can still leave.\n\n';
+  showDialog(def.name,head,intro+def.flavor,[
+    {label:`Take everyone away, 15 s ($${EVAC_COST})`,onClick:()=>startEvacuation(id)},
+    {label:'Back',quiet:true,onClick:hideDialog}
   ]);
 }
 function canEvacuate(c){return c.status==='warned'||c.status==='attacked'||c.status==='safe'}
@@ -839,7 +867,7 @@ function startEvacuation(id){
   const wc=WORLD_CITIES.find(c=>c.id===id);if(!wc||wc.evacuating||wc.evacuated||!canEvacuate(wc)){hideDialog();return}
   worldGold-=EVAC_COST;
   wc.evacuating=true;wc.evacTimer=EVAC_TIME;
-  flash(`▲ Evacuating ${wc.name}…`,'#9cf',2000);
+  flash(`Evacuating ${wc.name}…`,'#9cf',2000);
   hideDialog();
 }
 
@@ -882,7 +910,7 @@ function getOrCreateDefense(id){
   if(defenses[id])return defenses[id];
   const def=CITY_DEF[id];
   const cw=GRID_W*TILE,ch=GRID_H*TILE;
-  const offset={x:Math.floor((canvas.width-cw)/2),y:Math.floor((canvas.height-118-ch)/2)+24};
+  const offset={x:Math.floor((VW-cw)/2),y:Math.floor((VH-118-ch)/2)+24};
   const s={
     id,def,offset,
     hq:def.hq,
@@ -903,8 +931,8 @@ function enterCity(id){
   const s=getOrCreateDefense(id);
   // Refresh offset/hqpx in case canvas resized
   const cw=GRID_W*TILE,ch=GRID_H*TILE;
-  s.offset.x=Math.floor((canvas.width-cw)/2);
-  s.offset.y=Math.floor((canvas.height-118-ch)/2)+24;
+  s.offset.x=Math.floor((VW-cw)/2);
+  s.offset.y=Math.floor((VH-118-ch)/2)+24;
   s.hqpx=tilePxFor(s,s.hq.col,s.hq.row);
   viewedDefId=id;
   screen='citydefense';
@@ -949,7 +977,7 @@ function buildSoldierUI(){
   WEAPONS.forEach(w=>{
     const b=document.createElement('div');b.className='sBtn';
     const label=w.cost===0?'STARTER':`$${w.cost}`;
-    b.innerHTML=`<div class="n" style="color:${w.color}">🔫 ${w.name}</div><div class="c">${label}</div><div class="d">${w.desc}</div>`;
+    b.innerHTML=`<div class="n" style="color:${w.color}">${w.name}</div><div class="c">${label}</div><div class="d">${w.desc}</div>`;
     b.dataset.wid=w.id;
     b.onclick=()=>buyOrEquipWeapon(w);
     uiEl.appendChild(b);weaponBtnEls.push(b);
@@ -976,8 +1004,8 @@ function updateSoldierUI(){
     b.style.color=w.color;
   });
   const stats=document.getElementById('stats');
-  const hpLine=p?`<div style="color:#9cf">🧍 You: ${Math.max(0,Math.ceil(p.hp))}/${p.maxHp}</div>`:'';
-  if(stats)stats.innerHTML=`<div style="color:#c33;font-weight:bold">${s.def.name.toUpperCase()}</div><div style="color:#ffd700">💰 ${s.gold}</div><div style="color:#88aaff">Wave ${s.wave}/${s.maxWaves}</div><div style="color:#ff8888">❤ HQ: ${s.lives}</div><div style="color:#88ff88">☣ ${s.zombies.length}</div>${hpLine}`;
+  const hpLine=p?`<div style="color:#9cf">You: ${Math.max(0,Math.ceil(p.hp))}/${p.maxHp}</div>`:'';
+  if(stats)stats.innerHTML=`<div style="color:#c33;font-weight:bold">${s.def.name.toUpperCase()}</div><div style="color:#ffd700">${s.gold}</div><div style="color:#88aaff">Wave ${s.wave}/${s.maxWaves}</div><div style="color:#ff8888">HQ: ${s.lives}</div><div style="color:#88ff88">${s.zombies.length}</div>${hpLine}`;
 }
 function buySoldier(type){
   const s=defenses[viewedDefId];if(!s||s.result||s.gold<type.cost)return;
@@ -991,227 +1019,92 @@ function buySoldier(type){
 }
 
 // ── WORLD UI ─────────────────────────────────────────────────────────────
-let worldBtnEls=[];
+// The things to buy, sorted: five groups, one shown at a time.
+const GROUPS=[
+  {name:'Buildings',ids:['cannon','fort','fob','mine','wire','checkpoint','hospital','decoy']},
+  {name:'Troops',ids:['rifle-div','baguette-div','ar-div','sniper-div','mg-div','pyro','rpg-div','gatling-div','laser-div']},
+  {name:'Vehicles',ids:['fav-div','apc-div','transport','tank-div','arty-truck','mech','a254']},
+  {name:'Air and sea',ids:['ak-plane','gunship','bomber','destroyer','carrier-ship','battleship','aircraft-carrier']},
+  {name:'Special',ids:['scan','emDeploy','antimatter','mgStrike','airstrike','kamikaze','carpet','nuke','d303']}
+];
+// The special ones: used on the spot, not put on the map. `cool` is how long until the next time.
+const ABILITIES=[
+  {id:'scan',name:'Satellite Scan',color:'#5cf',cost:SCAN_COST,cool:()=>scanActive||scanCool,desc:'See through fog for 10 s'},
+  {id:'emDeploy',name:'Emergency Deploy',color:'#fc6',cost:0,cool:()=>emDeployCool,desc:'MG team, at once'},
+  {id:'antimatter',name:'Antimatter',color:'#c8f',cost:ANTIMATTER_COST,cool:()=>antimatterCool,desc:'A small black hole'},
+  {id:'mgStrike',name:'MG Strafe',color:'#fc8',cost:MGSTRIKE_COST,cool:()=>mgStrikeCool,desc:'A plane shoots for 3 s'},
+  {id:'airstrike',name:'Airstrike',color:'#fa6',cost:AIRSTRIKE_COST,cool:()=>airstrikeCool,desc:'One blast after 3 s'},
+  {id:'kamikaze',name:'Kamikaze',color:'#f96',cost:KAMIKAZE_COST,cool:()=>kamikazeCool,desc:'A plane crashes into them'},
+  {id:'carpet',name:'Carpet Bomb',color:'#fb6',cost:CARPET_COST,cool:()=>carpetCool,desc:'7 bombs in a row'},
+  {id:'nuke',name:'Nuclear Strike',color:'#fa3',cost:NUKE_COST,cool:()=>nukeCool,desc:'Wipes out a whole region'},
+  {id:'d303',name:'D-303',color:'#9f6',cost:D303_COST,cool:()=>d303Cool,desc:'All to dust, gas for 120 s'}
+];
+const THINGS=new Map([...WORLD_BUILDS,...ABILITIES].map(b=>[b.id,b]));
+const isAbility=b=>!!b.cool;
+let shownGroup=0,cards=[],hintEl=null,cancelBtn=null;
+// Puts a text there only when it is another one: this runs many times a second.
+function put(el,text){if(el._put!==text){el._put=text;el.textContent=text}}
 function buildWorldUI(){
-  uiEl.innerHTML='';worldBtnEls=[];
-  const stats=document.createElement('div');stats.id='stats';uiEl.appendChild(stats);
-  WORLD_BUILDS.forEach(b=>{
-    const el=document.createElement('div');el.className='sBtn';
-    el.innerHTML=`<div class="n" style="color:${b.color}">${b.name}</div><div class="c">$${b.cost}</div><div class="d">${b.desc}</div>`;
-    el.dataset.id=b.id;
-    el.style.color=b.color;
-    el.onclick=()=>{
-      const lockMsg=buildLockReason(b);
-      if(buildMode===b.id){buildMode=null}
-      else if(lockMsg){flash(`${b.name} — ${lockMsg}`,'#f66',1800)}
-      else if(worldGold>=b.cost){buildMode=b.id;armedAbility=null;flash(`Click on map to place ${b.name} · click button to cancel`,'#fc6',2000)}
-      else{flash(`Not enough gold ($${b.cost})`,'#f66',1400)}
-      updateWorldUI();
-    };
-    uiEl.appendChild(el);worldBtnEls.push(el);
+  uiEl.innerHTML='';cards=[];
+  const row=document.createElement('div');row.className='tabs';uiEl.appendChild(row);
+  GROUPS.forEach((g,i)=>{
+    const e=document.createElement('button');e.className='tab'+(i===shownGroup?' sel':'');e.textContent=g.name;
+    e.onclick=()=>{shownGroup=i;buildWorldUI()};
+    row.appendChild(e);
   });
-  // Satellite Scan ability — reveals fog/forest globally for 10s
-  const scan=document.createElement('div');scan.className='sBtn';scan.id='scanBtn';
-  scan.innerHTML=`<div class="n" style="color:#5cf">📡 Satellite Scan</div><div class="c">$${SCAN_COST}</div><div class="d">10s reveal · 15s cooldown</div>`;
-  scan.onclick=()=>{
-    if(scanActive>0){flash(`Scan already active (${Math.ceil(scanActive/60)}s left)`,'#9cf',1400);return}
-    if(scanCool>0){flash(`Scan recharging (${Math.ceil(scanCool/60)}s)`,'#f66',1400);return}
-    if(worldGold<SCAN_COST){flash(`Not enough gold ($${SCAN_COST})`,'#f66',1400);return}
+  hintEl=document.createElement('span');hintEl.className='hint';row.appendChild(hintEl);
+  cancelBtn=document.createElement('button');cancelBtn.className='tab';cancelBtn.textContent='Cancel';
+  cancelBtn.onclick=()=>{buildMode=null;armedAbility=null;updateWorldUI()};
+  row.appendChild(cancelBtn);
+  const shelf=document.createElement('div');shelf.className='shelf';uiEl.appendChild(shelf);
+  for(const id of GROUPS[shownGroup].ids){
+    const b=THINGS.get(id),el=document.createElement('button');el.className='sBtn';
+    const line=(cls,text)=>{const e=document.createElement('span');e.className=cls;e.textContent=text;el.appendChild(e);return e};
+    line('n',b.name).style.color=b.color;
+    const cost=line('c','');line('d',b.desc);
+    el.onclick=()=>pick(b);
+    shelf.appendChild(el);cards.push({b,el,cost});
+  }
+  updateWorldUI();
+}
+// A card was pressed: take it in hand, put it back, or say why not.
+function pick(b){
+  const held=isAbility(b)?armedAbility===b.id:buildMode===b.id;
+  const why=held?null:buildLockReason(b);
+  if(held){buildMode=null;armedAbility=null}
+  else if(why)flash(`${b.name} — ${why}`,'#f66',1800);
+  else if(isAbility(b)&&b.cool()>0)flash(`${b.name}: wait ${Math.ceil(b.cool()/60)} s`,'#f66',1400);
+  else if(worldGold<b.cost)flash(`Not enough gold ($${b.cost})`,'#f66',1400);
+  else if(b.id==='scan'){
     worldGold-=SCAN_COST;scanActive=SCAN_TIME;scanCool=SCAN_COOLDOWN;
-    flash(`📡 Satellite scan online — fog cleared`,'#9cf',2000);
-    updateWorldUI();
-  };
-  uiEl.appendChild(scan);
-  // Airstrike — click to arm, click on map to designate. 3s flight delay then AOE strike.
-  const air=document.createElement('div');air.className='sBtn';air.id='airBtn';
-  air.innerHTML=`<div class="n" style="color:#fa6">✈ Airstrike</div><div class="c">$${AIRSTRIKE_COST}</div><div class="d">3s delay · AOE · 15s cd</div>`;
-  air.onclick=()=>{
-    if(armedAbility==='airstrike'){armedAbility=null;flash(`Airstrike disarmed`,'#aaa',1000);updateWorldUI();return}
-    if(airstrikeCool>0){flash(`Airstrike rearming (${Math.ceil(airstrikeCool/60)}s)`,'#f66',1400);return}
-    if(worldGold<AIRSTRIKE_COST){flash(`Not enough gold ($${AIRSTRIKE_COST})`,'#f66',1400);return}
-    armedAbility='airstrike';buildMode=null;
-    flash(`✈ Click on map to designate strike target`,'#fa6',2000);
-    updateWorldUI();
-  };
-  uiEl.appendChild(air);
-  // Nuclear arsenal — only operational once 75% of nations are lost.
-  const nuke=document.createElement('div');nuke.className='sBtn';nuke.id='nukeBtn';
-  nuke.innerHTML=`<div class="n" style="color:#fa3">☢ Nuclear Strike</div><div class="c">$${NUKE_COST}</div><div class="d">Pyongyang silo · friendly-fire · 75% nations lost</div>`;
-  nuke.onclick=()=>{
-    if(!nukeOperational()){
-      const pct=Math.round(nationsFallenFraction()*100);
-      flash(`Silo offline — ${pct}% nations lost (need 75%)`,'#f66',1800);return;
-    }
-    if(armedAbility==='nuke'){armedAbility=null;flash(`Nuke disarmed`,'#aaa',1000);updateWorldUI();return}
-    if(nukeCool>0){flash(`Silo cooling (${Math.ceil(nukeCool/60)}s)`,'#f66',1400);return}
-    if(worldGold<NUKE_COST){flash(`Not enough gold ($${NUKE_COST})`,'#f66',1400);return}
-    armedAbility='nuke';buildMode=null;
-    flash(`☢ NUKE ARMED — click target on map`,'#fa3',2200);
-    updateWorldUI();
-  };
-  uiEl.appendChild(nuke);
-  // Emergency Deploy — instant MG division anywhere on the map (long cooldown).
-  const em=document.createElement('div');em.className='sBtn';em.id='emBtn';
-  em.innerHTML=`<div class="n" style="color:#fc6">⚡ Emergency Deploy</div><div class="c">free</div><div class="d">Instant MG · 40s cd</div>`;
-  em.onclick=()=>{
-    if(armedAbility==='emDeploy'){armedAbility=null;flash(`Deploy disarmed`,'#aaa',1000);updateWorldUI();return}
-    if(emDeployCool>0){flash(`Deploy ready in ${Math.ceil(emDeployCool/60)}s`,'#f66',1400);return}
-    armedAbility='emDeploy';buildMode=null;
-    flash(`⚡ Click on land to deploy MG Division`,'#fc6',2000);
-    updateWorldUI();
-  };
-  uiEl.appendChild(em);
-  // MG Strafe — plane flies directly over the target hosing zombies with MG fire.
-  const mgs=document.createElement('div');mgs.className='sBtn';mgs.id='mgsBtn';
-  mgs.innerHTML=`<div class="n" style="color:#fc8">✈ MG Strafe</div><div class="c">$${MGSTRIKE_COST}</div><div class="d">3s strafe · 12s cd · friendly fire</div>`;
-  mgs.onclick=()=>{
-    if(armedAbility==='mgStrike'){armedAbility=null;flash(`MG strafe disarmed`,'#aaa',1000);updateWorldUI();return}
-    if(mgStrikeCool>0){flash(`Strafe rearming (${Math.ceil(mgStrikeCool/60)}s)`,'#f66',1400);return}
-    if(worldGold<MGSTRIKE_COST){flash(`Not enough gold ($${MGSTRIKE_COST})`,'#f66',1400);return}
-    armedAbility='mgStrike';buildMode=null;
-    flash(`✈ Click on map to designate strafe run`,'#fc8',2000);
-    updateWorldUI();
-  };
-  uiEl.appendChild(mgs);
-  // Kamikaze — flies in, MG-fires, crashes & explodes on target.
-  const kam=document.createElement('div');kam.className='sBtn';kam.id='kamBtn';
-  kam.innerHTML=`<div class="n" style="color:#f96">💥 Kamikaze</div><div class="c">$${KAMIKAZE_COST}</div><div class="d">MG en route · crash AOE · 15s cd</div>`;
-  kam.onclick=()=>{
-    if(armedAbility==='kamikaze'){armedAbility=null;flash(`Kamikaze disarmed`,'#aaa',1000);updateWorldUI();return}
-    if(kamikazeCool>0){flash(`Kamikaze rearming (${Math.ceil(kamikazeCool/60)}s)`,'#f66',1400);return}
-    if(worldGold<KAMIKAZE_COST){flash(`Not enough gold ($${KAMIKAZE_COST})`,'#f66',1400);return}
-    armedAbility='kamikaze';buildMode=null;
-    flash(`💥 Click on map to designate kamikaze target`,'#f96',2000);
-    updateWorldUI();
-  };
-  uiEl.appendChild(kam);
-  // Carpet Bomber — heavy 4-engine bomber drops a string of bombs across the target.
-  const cb=document.createElement('div');cb.className='sBtn';cb.id='cbBtn';
-  cb.innerHTML=`<div class="n" style="color:#fb6">✈✈ Carpet Bomb</div><div class="c">$${CARPET_COST}</div><div class="d">${CARPET_BOMBS}× bombs · 25s cd · friendly fire</div>`;
-  cb.onclick=()=>{
-    if(armedAbility==='carpet'){armedAbility=null;flash(`Carpet bomber disarmed`,'#aaa',1000);updateWorldUI();return}
-    if(carpetCool>0){flash(`Bomber rearming (${Math.ceil(carpetCool/60)}s)`,'#f66',1400);return}
-    if(worldGold<CARPET_COST){flash(`Not enough gold ($${CARPET_COST})`,'#f66',1400);return}
-    armedAbility='carpet';buildMode=null;
-    flash(`✈✈ Click on map to designate carpet bomb run`,'#fb6',2000);
-    updateWorldUI();
-  };
-  uiEl.appendChild(cb);
-  // Antimatter Missile — Pincurchin base, no launch condition, 4s black-hole cycle.
-  const am=document.createElement('div');am.className='sBtn';am.id='amBtn';
-  am.innerHTML=`<div class="n" style="color:#c8f">⬣ Antimatter</div><div class="c">$${ANTIMATTER_COST}</div><div class="d">Pincurchin base · black hole · 1000 dmg · 10s cd</div>`;
-  am.onclick=()=>{
-    if(armedAbility==='antimatter'){armedAbility=null;flash(`Antimatter disarmed`,'#aaa',1000);updateWorldUI();return}
-    if(antimatterCool>0){flash(`Antimatter recharging (${Math.ceil(antimatterCool/60)}s)`,'#f66',1400);return}
-    if(worldGold<ANTIMATTER_COST){flash(`Not enough gold ($${ANTIMATTER_COST})`,'#f66',1400);return}
-    armedAbility='antimatter';buildMode=null;
-    flash(`⬣ Click on map to designate antimatter strike`,'#c8f',2000);
-    updateWorldUI();
-  };
-  uiEl.appendChild(am);
-  // D-303 — super-missile launched from Antarctica. Wipes ~all of China to dust, leaves 120s toxic zone.
-  const d303=document.createElement('div');d303.className='sBtn';d303.id='d303Btn';
-  d303.innerHTML=`<div class="n" style="color:#9f6">☣ D-303</div><div class="c">$${D303_COST}</div><div class="d">KAMW (Antarctica) launch · 5×10¹⁸ dmg · dust + 120s toxic zone</div>`;
-  d303.onclick=()=>{
-    if(armedAbility==='d303'){armedAbility=null;flash(`D-303 disarmed`,'#aaa',1000);updateWorldUI();return}
-    if(d303Cool>0){flash(`D-303 recharging (${Math.ceil(d303Cool/60)}s)`,'#f66',1400);return}
-    if(worldGold<D303_COST){flash(`Not enough gold ($${D303_COST})`,'#f66',1400);return}
-    armedAbility='d303';buildMode=null;
-    flash(`☣ Click on map to designate D-303 strike`,'#9f6',2000);
-    updateWorldUI();
-  };
-  uiEl.appendChild(d303);
-  const cancel=document.createElement('div');cancel.className='sBtn';
-  cancel.innerHTML=`<div class="n" style="color:#aaa">Cancel</div><div class="d">deselect</div>`;
-  cancel.onclick=()=>{buildMode=null;armedAbility=null;updateWorldUI()};
-  uiEl.appendChild(cancel);
+    flash('Satellite scan online — fog cleared','#9cf',2000);
+  }else if(isAbility(b)){armedAbility=b.id;buildMode=null}
+  else{buildMode=b.id;armedAbility=null}
   updateWorldUI();
 }
 function buildLockReason(b){
+  if(b.id==='nuke'&&!nukeOperational())return `needs 75% of countries lost, now ${Math.round(nationsFallenFraction()*100)}%`;
   if(b.unlockDay&&worldDay<b.unlockDay)return `unlocks on day ${b.unlockDay}`;
   if(b.unlockCheck==='chinaThreat'){
     const cn=WORLD_CITIES.find(c=>c.id==='china');
     if(cn&&cn.status==='safe')return `unlocks when China is under threat`;
   }
-  if(b.unlockCheck==='asianLastStand'){
-    // Available only when every non-Asian capital is compromised (attacked/fallen/pandemic/scorched/sealed).
-    // Exempt: Japan, China, North Korea, South Korea (the Asian holdout coalition).
-    const exempt=new Set(['japan','china','north-korea','south-korea','korea','nkorea','skorea']);
-    const compromised=new Set(['attacked','fallen','pandemic','scorched','sealed']);
-    const stillSafe=WORLD_CITIES.filter(c=>!exempt.has(c.id)&&!compromised.has(c.status));
-    if(stillSafe.length>0){
-      return `unlocks when world falls (${stillSafe.length} non-Asian nation${stillSafe.length===1?'':'s'} still standing)`;
-    }
-  }
   return null;
 }
 function updateWorldUI(){
-  worldBtnEls.forEach(el=>{
-    const b=buildDef(el.dataset.id);
-    const lockMsg=buildLockReason(b);
-    el.classList.toggle('cant',worldGold<b.cost||!!lockMsg);
-    el.classList.toggle('sel',buildMode===b.id);
-    el.title=lockMsg||'';
-  });
-  const stats=document.getElementById('stats');
-  if(stats){
-    const cn=worldStructures.filter(s=>s.type==='cannon').length;
-    const fb=worldStructures.filter(s=>s.type==='fob').length;
-    const dv=worldStructures.filter(s=>{const d=buildDef(s.type);return d&&d.mobile}).length;
-    const def=Object.values(defenses).filter(d=>!d.result).length;
-    const scanStatus=scanActive>0?`<div style="color:#5cf">📡 SCAN ${Math.ceil(scanActive/60)}s</div>`:scanCool>0?`<div style="color:#888">📡 cd ${Math.ceil(scanCool/60)}s</div>`:'';
-    const airBtn=document.getElementById('airBtn');
-    if(airBtn){
-      airBtn.classList.toggle('cant',worldGold<AIRSTRIKE_COST||airstrikeCool>0);
-      airBtn.classList.toggle('sel',armedAbility==='airstrike');
-    }
-    const airStatus=armedAbility==='airstrike'?`<div style="color:#fa6">✈ ARMED</div>`:airstrikeCool>0?`<div style="color:#888">✈ cd ${Math.ceil(airstrikeCool/60)}s</div>`:'';
-    const nukeBtn=document.getElementById('nukeBtn');
-    if(nukeBtn){
-      const op=nukeOperational();
-      nukeBtn.classList.toggle('cant',!op||worldGold<NUKE_COST||nukeCool>0);
-      nukeBtn.classList.toggle('sel',armedAbility==='nuke');
-      nukeBtn.title=op?'':`Need 75% nations lost (currently ${Math.round(nationsFallenFraction()*100)}%)`;
-    }
-    const nukeStatus=armedAbility==='nuke'?`<div style="color:#fa3">☢ NUKE ARMED</div>`:nukeCool>0?`<div style="color:#888">☢ cd ${Math.ceil(nukeCool/60)}s</div>`:nukeOperational()?`<div style="color:#fa3">☢ Silo online</div>`:'';
-    const emBtn=document.getElementById('emBtn');
-    if(emBtn){
-      emBtn.classList.toggle('cant',emDeployCool>0);
-      emBtn.classList.toggle('sel',armedAbility==='emDeploy');
-    }
-    const emStatus=armedAbility==='emDeploy'?`<div style="color:#fc6">⚡ DEPLOY ARMED</div>`:emDeployCool>0?`<div style="color:#888">⚡ cd ${Math.ceil(emDeployCool/60)}s</div>`:'';
-    const mgsBtn=document.getElementById('mgsBtn');
-    if(mgsBtn){
-      mgsBtn.classList.toggle('cant',worldGold<MGSTRIKE_COST||mgStrikeCool>0);
-      mgsBtn.classList.toggle('sel',armedAbility==='mgStrike');
-    }
-    const mgsStatus=armedAbility==='mgStrike'?`<div style="color:#fc8">✈ STRAFE ARMED</div>`:mgStrikeCool>0?`<div style="color:#888">✈ cd ${Math.ceil(mgStrikeCool/60)}s</div>`:'';
-    const kamBtn=document.getElementById('kamBtn');
-    if(kamBtn){
-      kamBtn.classList.toggle('cant',worldGold<KAMIKAZE_COST||kamikazeCool>0);
-      kamBtn.classList.toggle('sel',armedAbility==='kamikaze');
-    }
-    const kamStatus=armedAbility==='kamikaze'?`<div style="color:#f96">💥 KAMIKAZE ARMED</div>`:kamikazeCool>0?`<div style="color:#888">💥 cd ${Math.ceil(kamikazeCool/60)}s</div>`:'';
-    const cbBtn=document.getElementById('cbBtn');
-    if(cbBtn){
-      cbBtn.classList.toggle('cant',worldGold<CARPET_COST||carpetCool>0);
-      cbBtn.classList.toggle('sel',armedAbility==='carpet');
-    }
-    const cbStatus=armedAbility==='carpet'?`<div style="color:#fb6">✈✈ CARPET ARMED</div>`:carpetCool>0?`<div style="color:#888">✈✈ cd ${Math.ceil(carpetCool/60)}s</div>`:'';
-    const amBtn=document.getElementById('amBtn');
-    if(amBtn){
-      amBtn.classList.toggle('cant',worldGold<ANTIMATTER_COST||antimatterCool>0);
-      amBtn.classList.toggle('sel',armedAbility==='antimatter');
-    }
-    const amStatus=armedAbility==='antimatter'?`<div style="color:#c8f">⬣ ANTIMATTER ARMED</div>`:antimatterCool>0?`<div style="color:#888">⬣ cd ${Math.ceil(antimatterCool/60)}s</div>`:'';
-    const d303Btn=document.getElementById('d303Btn');
-    if(d303Btn){
-      d303Btn.classList.toggle('cant',worldGold<D303_COST||d303Cool>0);
-      d303Btn.classList.toggle('sel',armedAbility==='d303');
-    }
-    const d303Status=armedAbility==='d303'?`<div style="color:#9f6">☣ D-303 ARMED</div>`:d303Cool>0?`<div style="color:#888">☣ cd ${Math.ceil(d303Cool/60)}s</div>`:'';
-    const promptText=armedAbility==='nuke'?'Click map to NUKE':armedAbility==='airstrike'?'Click map to strike':armedAbility==='mgStrike'?'Click map to strafe':armedAbility==='kamikaze'?'Click map to crash kamikaze':armedAbility==='carpet'?'Click map to carpet bomb':armedAbility==='antimatter'?'Click map to launch antimatter':armedAbility==='d303'?'Click map to launch D-303':armedAbility==='emDeploy'?'Click map to deploy MG':buildMode?'Click map to place':'Pick a build →';
-    stats.innerHTML=`<div style="color:#ffd700">💰 World: ${worldGold}</div><div style="color:#fc6">🎯 ${cn} · 🏠 ${fb} · 👥 ${dv}</div><div style="color:#9cf">⚔ Defenses: ${def}</div>${scanStatus}${airStatus}${nukeStatus}${emStatus}${mgsStatus}${kamStatus}${cbStatus}${amStatus}${d303Status}<div style="color:#888">${promptText}</div>`;
+  for(const{b,el,cost}of cards){
+    const why=buildLockReason(b),wait=isAbility(b)?Math.ceil(b.cool()/60):0;
+    const held=isAbility(b)?armedAbility===b.id:buildMode===b.id;
+    el.classList.toggle('cant',worldGold<b.cost||!!why||wait>0);
+    el.classList.toggle('sel',held);
+    put(cost,b.unlockDay>worldDay?`from day ${b.unlockDay}`:why?'locked':b.id==='scan'&&scanActive>0?`on, ${wait} s`:wait?`wait ${wait} s`:b.cost?`$${b.cost}`:'free');
+    if(el._why!==why){el._why=why;el.title=why||''}
+  }
+  const inHand=THINGS.get(buildMode||armedAbility);
+  if(hintEl){
+    put(hintEl,!inHand?'Pick something':isAbility(inHand)?`Click the map: ${inHand.name}`:`Click the map to place: ${inHand.name}`);
+    hintEl.classList.toggle('now',!!inHand);
+    cancelBtn.style.visibility=inHand?'visible':'hidden';
   }
   renderHotbar();
 }
@@ -1222,34 +1115,21 @@ function renderHotbar(){
   const showHotbar=screen==='worldmap'&&!!playerS;
   el.classList.toggle('show',showHotbar);
   if(!showHotbar){el._sig=null;return}
-  // Re-render only when slot list or equipped weapon changes
-  const sig=playerHotbar.join(',')+'|'+(playerS._weapon||'');
+  // Re-render only when the weapon in hand or what is left in it changes
+  const left=PLAYER_WORLD_WEAPONS[playerS._weapon]?.ammo==null?'':playerS._ammoWeapon===playerS._weapon?playerS._ammo:PLAYER_WORLD_WEAPONS[playerS._weapon].ammo;
+  const sig=playerS._weapon+'|'+left;
   if(el._sig===sig)return;
   el._sig=sig;
   el.innerHTML='';
   for(const id of playerHotbar){
     const w=PLAYER_WORLD_WEAPONS[id];if(!w)continue;
-    const slot=document.createElement('div');
+    const slot=document.createElement('button');
     slot.className='hbSlot'+(playerS._weapon===id?' sel':'');
     slot.style.color=w.color;
-    const stat=w.kind==='warper'?'TELEPORT':w.kind==='thrown'?`AOE ${w.aoe}`:w.kind==='melee'?`MELEE ${w.dmg}`:`${w.dmg}·r${w.range}`;
-    slot.innerHTML=`<div class="hbX" title="Remove from hotbar">✕</div><div class="hbName">${w.name}</div><div class="hbStat">${stat}</div>`;
-    slot.addEventListener('click',ev=>{
-      if(ev.target.classList.contains('hbX')){
-        ev.stopPropagation();
-        const idx=playerHotbar.indexOf(id);
-        if(idx>=0)playerHotbar.splice(idx,1);
-        if(playerS._weapon===id){
-          playerS._weapon=playerHotbar[0]||null;
-        }
-        el._sig=null;
-        renderHotbar();
-        return;
-      }
-      playerS._weapon=id;
-      el._sig=null;
-      renderHotbar();
-    });
+    slot.textContent=w.name;
+    if(playerS._weapon===id&&left!==''){const n=document.createElement('i');n.textContent=left;slot.appendChild(n)}
+    slot.title=w.kind==='warper'?'Press E: two doors, then jump back to the first':w.kind==='thrown'?'Press E: throws to the mouse':w.kind==='melee'?`Close up · hits for ${w.dmg}`:`Hits for ${w.dmg} · reaches ${w.range}`;
+    slot.onclick=()=>{playerS._weapon=id;renderHotbar()};
     el.appendChild(slot);
   }
 }
@@ -1295,105 +1175,105 @@ canvas.addEventListener('click',e=>{
   if(screen==='worldmap'){
     if(wDM)return;
     if(armedAbility==='airstrike'){
-      const wx=(mx-canvas.width/2)/wCam.zoom+wCam.x;
-      const wy=(my-canvas.height/2)/wCam.zoom+wCam.y;
+      const wx=(mx-VW/2)/wCam.zoom+wCam.x;
+      const wy=(my-VH/2)/wCam.zoom+wCam.y;
       if(worldGold<AIRSTRIKE_COST){flash(`Not enough gold ($${AIRSTRIKE_COST})`,'#f66',1400);armedAbility=null;updateWorldUI();return}
       worldGold-=AIRSTRIKE_COST;
       // Plane loiters directly over the target (top-down view) — orbits + drops bomb.
       pendingAirstrikes.push({x:wx,y:wy,timer:AIRSTRIKE_DELAY});
       armedAbility=null;airstrikeCool=AIRSTRIKE_COOLDOWN;
-      flash(`✈ Strike inbound — 3s`,'#fa6',1400);
+      flash(`Strike inbound — 3s`,'#fa6',1400);
       updateWorldUI();
       return;
     }
     if(armedAbility==='nuke'){
-      const wx=(mx-canvas.width/2)/wCam.zoom+wCam.x;
-      const wy=(my-canvas.height/2)/wCam.zoom+wCam.y;
+      const wx=(mx-VW/2)/wCam.zoom+wCam.x;
+      const wy=(my-VH/2)/wCam.zoom+wCam.y;
       if(!nukeOperational()){flash(`Silo offline`,'#f66',1400);armedAbility=null;updateWorldUI();return}
       if(worldGold<NUKE_COST){flash(`Not enough gold ($${NUKE_COST})`,'#f66',1400);armedAbility=null;updateWorldUI();return}
       worldGold-=NUKE_COST;
       pendingNukes.push({x:wx,y:wy,timer:NUKE_DELAY,from:{x:NUKE_SITE.x,y:NUKE_SITE.y}});
       armedAbility=null;nukeCool=NUKE_COOLDOWN;
-      flash(`☢ MISSILE LAUNCHED FROM PYONGYANG`,'#fa3',2400);
+      flash(`Missile launched from Pyongyang`,'#fa3',2400);
       updateWorldUI();
       return;
     }
     if(armedAbility==='emDeploy'){
-      const wx=(mx-canvas.width/2)/wCam.zoom+wCam.x;
-      const wy=(my-canvas.height/2)/wCam.zoom+wCam.y;
+      const wx=(mx-VW/2)/wCam.zoom+wCam.x;
+      const wy=(my-VH/2)/wCam.zoom+wCam.y;
       if(!isLand(wx,wy)){flash(`Must deploy on land`,'#f66',1400);return}
       if(inToxicGasAt(wx,wy)){flash('Poison gas here — nobody can stand in it','#f66',1800);return}
       const mgDef=buildDef('mg-div');
       worldStructures.push({type:'mg-div',x:wx,y:wy,hp:mgDef.hp,maxHp:mgDef.hp,target:null,cooldown:0});
       armedAbility=null;emDeployCool=EMDEPLOY_COOLDOWN;
-      flash(`⚡ MG Division deployed`,'#fc6',1600);
+      flash(`MG Division deployed`,'#fc6',1600);
       updateWorldUI();
       return;
     }
     if(armedAbility==='mgStrike'){
-      const wx=(mx-canvas.width/2)/wCam.zoom+wCam.x;
-      const wy=(my-canvas.height/2)/wCam.zoom+wCam.y;
+      const wx=(mx-VW/2)/wCam.zoom+wCam.x;
+      const wy=(my-VH/2)/wCam.zoom+wCam.y;
       if(worldGold<MGSTRIKE_COST){flash(`Not enough gold ($${MGSTRIKE_COST})`,'#f66',1400);armedAbility=null;updateWorldUI();return}
       worldGold-=MGSTRIKE_COST;
       pendingMGStrikes.push({x:wx,y:wy,timer:MGSTRIKE_DURATION,fireCool:0});
       armedAbility=null;mgStrikeCool=MGSTRIKE_COOLDOWN;
-      flash(`✈ MG strafe inbound`,'#fc8',1400);
+      flash(`MG strafe inbound`,'#fc8',1400);
       updateWorldUI();
       return;
     }
     if(armedAbility==='kamikaze'){
-      const wx=(mx-canvas.width/2)/wCam.zoom+wCam.x;
-      const wy=(my-canvas.height/2)/wCam.zoom+wCam.y;
+      const wx=(mx-VW/2)/wCam.zoom+wCam.x;
+      const wy=(my-VH/2)/wCam.zoom+wCam.y;
       if(worldGold<KAMIKAZE_COST){flash(`Not enough gold ($${KAMIKAZE_COST})`,'#f66',1400);armedAbility=null;updateWorldUI();return}
       worldGold-=KAMIKAZE_COST;
       // Plane spawns ~280px away in a random direction and dives toward the target.
       const ang=Math.random()*Math.PI*2;
       pendingKamikazes.push({x:wx+Math.cos(ang)*280,y:wy+Math.sin(ang)*280,tx:wx,ty:wy,fireCool:0,exploded:false});
       armedAbility=null;kamikazeCool=KAMIKAZE_COOLDOWN;
-      flash(`💥 Kamikaze inbound`,'#f96',1400);
+      flash(`Kamikaze inbound`,'#f96',1400);
       updateWorldUI();
       return;
     }
     if(armedAbility==='carpet'){
-      const wx=(mx-canvas.width/2)/wCam.zoom+wCam.x;
-      const wy=(my-canvas.height/2)/wCam.zoom+wCam.y;
+      const wx=(mx-VW/2)/wCam.zoom+wCam.x;
+      const wy=(my-VH/2)/wCam.zoom+wCam.y;
       if(worldGold<CARPET_COST){flash(`Not enough gold ($${CARPET_COST})`,'#f66',1400);armedAbility=null;updateWorldUI();return}
       worldGold-=CARPET_COST;
       // Bomber tracks west→east through the target, dropping CARPET_BOMBS bombs spaced along the run.
       pendingCarpets.push({x:wx,y:wy,timer:CARPET_DURATION,dropped:0});
       armedAbility=null;carpetCool=CARPET_COOLDOWN;
-      flash(`✈✈ Carpet bomber inbound`,'#fb6',1600);
+      flash(`Carpet bomber inbound`,'#fb6',1600);
       updateWorldUI();
       return;
     }
     if(armedAbility==='antimatter'){
-      const wx=(mx-canvas.width/2)/wCam.zoom+wCam.x;
-      const wy=(my-canvas.height/2)/wCam.zoom+wCam.y;
+      const wx=(mx-VW/2)/wCam.zoom+wCam.x;
+      const wy=(my-VH/2)/wCam.zoom+wCam.y;
       if(worldGold<ANTIMATTER_COST){flash(`Not enough gold ($${ANTIMATTER_COST})`,'#f66',1400);armedAbility=null;updateWorldUI();return}
       worldGold-=ANTIMATTER_COST;
       // Missile launches from Pincurchin Arctic base; phase machine handles flight → hit → bh → explode.
       pendingAntimatters.push({tx:wx,ty:wy,fx:ANTIMATTER_LAUNCH.x,fy:ANTIMATTER_LAUNCH.y,phase:'flight',t:0});
       armedAbility=null;antimatterCool=ANTIMATTER_COOLDOWN;
-      flash(`⬣ LAUNCHING FROM NORTH SEA PINCURCHIN BASE`,'#c8f',2400);
+      flash(`Launched from Greenland`,'#c8f',2400);
       updateWorldUI();
       return;
     }
     if(armedAbility==='d303'){
-      const wx=(mx-canvas.width/2)/wCam.zoom+wCam.x;
-      const wy=(my-canvas.height/2)/wCam.zoom+wCam.y;
+      const wx=(mx-VW/2)/wCam.zoom+wCam.x;
+      const wy=(my-VH/2)/wCam.zoom+wCam.y;
       if(worldGold<D303_COST){flash(`Not enough gold ($${D303_COST})`,'#f66',1400);armedAbility=null;updateWorldUI();return}
       worldGold-=D303_COST;
       pendingD303s.push({tx:wx,ty:wy,fx:D303_LAUNCH.x,fy:D303_LAUNCH.y,phase:'flight',t:0});
       armedAbility=null;d303Cool=D303_COOLDOWN;
-      flash(`☣ D-303 LAUNCHED FROM ANTARCTICA`,'#9f6',2400);
+      flash(`D-303 launched from Antarctica`,'#9f6',2400);
       updateWorldUI();
       return;
     }
     // Double-click on a naval ship → toggle manual pilot. Single click on water (while
     // piloting) → set heading. Otherwise fall through to normal worldmap behaviors.
     if(!buildMode){
-      const wx=(mx-canvas.width/2)/wCam.zoom+wCam.x;
-      const wy=(my-canvas.height/2)/wCam.zoom+wCam.y;
+      const wx=(mx-VW/2)/wCam.zoom+wCam.x;
+      const wy=(my-VH/2)/wCam.zoom+wCam.y;
       let shipIdx=-1;
       for(let i=0;i<worldStructures.length;i++){
         const s2=worldStructures[i];
@@ -1409,7 +1289,7 @@ canvas.addEventListener('click',e=>{
           if(pilotedShip===ship){pilotedShip=null;flash(`Autopilot resumed`,'#9cf',1400)}
           else{pilotedShip=ship;ship.dest=null;
             const sd=buildDef(ship.type);
-            flash(`⛴ Piloting ${sd.name} — click water to set heading`,'#9cf',2200);
+            flash(`Piloting ${sd.name} — click water to set heading`,'#9cf',2200);
           }
           _shipClickIdx=-1;_shipClickT=0;
           return;
@@ -1426,8 +1306,8 @@ canvas.addEventListener('click',e=>{
     if(buildMode){
       const def=buildDef(buildMode);
       if(def&&worldGold>=def.cost){
-        const wx=(mx-canvas.width/2)/wCam.zoom+wCam.x;
-        const wy=(my-canvas.height/2)/wCam.zoom+wCam.y;
+        const wx=(mx-VW/2)/wCam.zoom+wCam.x;
+        const wy=(my-VH/2)/wCam.zoom+wCam.y;
         if(def.naval){
           if(isLand(wx,wy)){flash(`Naval units must be deployed in the ocean`,'#f66',1400);return}
         }else if(!def.air&&!isLand(wx,wy)){flash(`Ground units can't deploy in the ocean`,'#f66',1400);return}
@@ -1446,7 +1326,7 @@ canvas.addEventListener('click',e=>{
         worldStructures.push({type:buildMode,x:wx,y:wy,cooldown:0,hp:def.hp||0,maxHp:def.hp||0,state:'idle'});
         worldGold-=def.cost;
         if(def.a254){
-          flash(`A254 — TIME TO UNLEASH OUR GREATEST WEAPON`,'#fc6',3500);
+          flash(`A254: our greatest weapon is here`,'#fc6',3500);
         }else{
           flash(`✓ ${def.name} deployed`,'#4f4',1200);
         }
@@ -1467,7 +1347,13 @@ canvas.addEventListener('click',e=>{
   }
   if(screen==='result')exitDefenseAfterResult();
 });
-canvas.addEventListener('wheel',e=>{if(screen!=='worldmap')return;e.preventDefault();const f=e.deltaY>0?.9:1.11;wCam.zoom=Math.max(.3,Math.min(2,wCam.zoom*f))},{passive:false});
+canvas.addEventListener('wheel',e=>{if(screen!=='worldmap')return;e.preventDefault();const f=e.deltaY>0?.9:1.11;
+  // The place under the mouse stays under the mouse.
+  const wx=(mouseX-VW/2)/wCam.zoom+wCam.x,wy=(mouseY-VH/2)/wCam.zoom+wCam.y;
+  wCam.zoom=Math.max(.3,Math.min(2,wCam.zoom*f));
+  wCam.x=Math.max(0,Math.min(MAP_W,wx-(mouseX-VW/2)/wCam.zoom));
+  wCam.y=Math.max(0,Math.min(MAP_H,wy-(mouseY-VH/2)/wCam.zoom));
+},{passive:false});
 
 // ── HORDES ──────────────────────────────────────────────────────────────
 // Mutations: 'normal', 'runner' (fast/fragile), 'brute' (slow/tanky)
@@ -1641,7 +1527,7 @@ function updateHordes(){
     c.status='safe';
     c.attackedTimer=0;
     c.fallTimer=0;
-    flash(`✓ ${c.name} cleared — hordes destroyed`,'#4f4',1400);
+    if(worldPrepTimer<=0)flash(`✓ ${c.name} cleared — hordes destroyed`,'#4f4',1400);
   });
 }
 
@@ -1788,7 +1674,7 @@ function updateWorldStructures(){
             }
           }
           s._deployed=true;
-          flash(`🚚 Transport deployed — 2 Rifle Divs in the field`,'#9b6',1400);
+          flash(`Transport deployed — 2 Rifle Divs in the field`,'#9b6',1400);
           // fall through so the transport itself can still target/fire this frame
         }
       }
@@ -1988,7 +1874,7 @@ function updateWorldStructures(){
               for(let j=0;j<ex.count;j++,idx++)placeAt(ex.type,exDef,idx);
             }
             const summary=extras.length?`${def.deployCount}× ${childDef.name} + ${extras.map(e=>`${e.count}× ${buildDef(e.type)?.name||e.type}`).join(' + ')}`:`${def.deployCount}× ${childDef.name}`;
-            flash(`🚢 ${def.name} → ${summary} ashore`,'#9bf',2400);
+            flash(`${def.name} → ${summary} ashore`,'#9bf',2400);
             // Carrier sticks around after deploy — it has its own light naval weapon.
           }
         }
@@ -2092,7 +1978,7 @@ function updateWorldStructures(){
           h.arrived=false;
         }
       }
-      flash(`📡 Decoy beacon expired`,'#9cf',1400);
+      flash(`Decoy beacon expired`,'#9cf',1400);
       return false;
     }
     // Forts are destructible — collapse with a flash, no reanimation.
@@ -2108,17 +1994,17 @@ function updateWorldStructures(){
     // Naval ships sink at sea — no zombification, no horde spawn.
     if(def.naval){
       if(pilotedShip===s)pilotedShip=null;
-      if(viewedDefId==null)flash(`⛴ ${def.name} sunk`,'#9cf',2000);
+      if(viewedDefId==null)flash(`${def.name} sunk`,'#9cf',2000);
       return false;
     }
     // Mechs can't be infected — they leave a wreck and vanish without reanimating.
     if(def.noInfect){
-      if(viewedDefId==null)flash(`✚ ${def.name} destroyed — wreck recovered`,'#9cf',1800);
+      if(viewedDefId==null)flash(`${def.name} destroyed — wreck recovered`,'#9cf',1800);
       return false;
     }
     // D-303 dust — vaporized by the super-missile, NEVER reanimates.
     if(s._dusted){
-      if(viewedDefId==null)flash(`☣ ${def.name} dusted by D-303`,'#9f6',1600);
+      if(viewedDefId==null)flash(`${def.name} dusted by D-303`,'#9f6',1600);
       return false;
     }
     // Division killed → may turn into a horde of zombified troops.
@@ -2129,9 +2015,10 @@ function updateWorldStructures(){
       const sz=def.id==='tank-div'?3:def.id==='bomber'?3:def.id==='apc-div'?3:def.id==='gatling-div'?2:def.id==='rpg-div'?2:def.id==='mg-div'?2:def.id==='ak-plane'?2:def.id==='pyro'?2:def.id==='sniper-div'?1:def.id==='fav-div'?1:def.id==='ar-div'?2:def.id==='transport'?3:def.id==='arty-truck'?3:def.id==='laser-div'?2:def.id==='baguette-div'?2:2;
       const tgt=pickHordeTarget(s.x,s.y);
       if(tgt)makeHorde(s.x,s.y,sz,tgt);
-      if(viewedDefId==null)flash(`☠ ${def.name} overrun — turned!`,'#f44',1800);
+      if(s._player)flash('Your own division is gone. Lead the others from the map.','#f66',6000);
+      else if(viewedDefId==null)flash(`${def.name} overrun — turned!`,'#f44',1800);
     }else{
-      if(viewedDefId==null)flash(`✚ ${def.name} KIA — body recovered`,'#9cf',1800);
+      if(viewedDefId==null)flash(`${def.name} KIA — body recovered`,'#9cf',1800);
     }
     return false;
   });
@@ -2176,11 +2063,11 @@ function updateAttackedCities(){
         if(c.fallTimer<=0){
           if(c.evacuated){
             c.status='deserted';c.fallTimer=0;
-            flash(`☐ ${c.name} abandoned — no civilians to infect`,'#9cf',3200);
+            flash(`${c.name} abandoned — no civilians to infect`,'#9cf',3200);
           }else{
             c.status='pandemic';
             PANDEMIC_ZONES.push({x:c.x,y:c.y,name:c.name+' Outbreak',spawnTimer:60,pulse:0,hp:COUNTRY_ZONE_HP,maxHp:COUNTRY_ZONE_HP,cityId:c.id});
-            flash(`☣ ${c.name} is now a PANDEMIC ZONE`,'#f44',3200);
+            flash(`${c.name} is now a PANDEMIC ZONE`,'#f44',3200);
           }
         }
       }
@@ -2190,7 +2077,7 @@ function updateAttackedCities(){
       if(c.sealTimer<=0){
         c.status='pandemic';c.sealTimer=0;
         PANDEMIC_ZONES.push({x:c.x,y:c.y,name:c.name+' Outbreak',spawnTimer:60,pulse:0,hp:COUNTRY_ZONE_HP,maxHp:COUNTRY_ZONE_HP,cityId:c.id});
-        flash(`☣ Seal broke — ${c.name} is now a PANDEMIC ZONE`,'#f44',3200);
+        flash(`Seal broke — ${c.name} is now a PANDEMIC ZONE`,'#f44',3200);
       }
     }else{c.attackedTimer=0}
   });
@@ -2200,12 +2087,12 @@ function showFallenChoiceDialog(id){
   const wc=WORLD_CITIES.find(c=>c.id===id),def=CITY_DEF[id];
   if(!wc||!def)return;
   const sec=Math.ceil((wc.fallTimer||FALLEN_DECAY)/60);
-  showDialog('CITY LOST',`${def.name}, ${def.country}`,
-    `${def.name} has fallen.\nWithout action it becomes a pandemic zone in ~${sec}s.\n\nChoose your response:`,
+  showDialog('City lost',`${def.name}, ${def.country}`,
+    `${def.name} has fallen.\nIn ${sec} s it becomes a pandemic zone.\n\nWhat will you do?`,
     [
-      {label:'☢ SCORCHED EARTH ($400)',danger:true,onClick:()=>chooseScorched(id)},
-      {label:'🚫 SEAL OFF — 20s ($200)',onClick:()=>chooseSeal(id)},
-      {label:'DO NOTHING',danger:true,onClick:()=>{hideDialog();if(screen==='result')returnToMap()}}
+      {label:'Bomb it flat ($400)',danger:true,onClick:()=>chooseScorched(id)},
+      {label:'Seal it off, 20 s ($200)',onClick:()=>chooseSeal(id)},
+      {label:'Do nothing',quiet:true,onClick:()=>{hideDialog();if(screen==='result')returnToMap()}}
     ]);
 }
 function retakeFallen(id){
@@ -2218,7 +2105,7 @@ function chooseScorched(id){
   if(worldGold<400){flash('Need $400 world gold','#f66',1500);return}
   worldGold-=400;
   wc.status='scorched';wc.fallTimer=0;
-  flash(`☢ ${CITY_DEF[id].country} scorched`,'#f80',2400);
+  flash(`${CITY_DEF[id].country} scorched`,'#f80',2400);
   hideDialog();if(screen==='result')returnToMap();
 }
 const SEAL_TIME=1200; // 20s of containment, then the seal breaks
@@ -2227,7 +2114,7 @@ function chooseSeal(id){
   if(worldGold<200){flash('Need $200 world gold','#f66',1500);return}
   worldGold-=200;
   wc.status='sealed';wc.fallTimer=0;wc.sealTimer=SEAL_TIME;
-  flash(`🚫 ${CITY_DEF[id].name} sealed off — 20s`,'#fa4',2200);
+  flash(`${CITY_DEF[id].name} sealed off — 20s`,'#fa4',2200);
   hideDialog();if(screen==='result')returnToMap();
 }
 
@@ -2252,7 +2139,7 @@ let daysHeld=0; // the days that count, once half the countries are lost
 function showEnd(counted){
   if(!counted)daysHeld=worldDay;
   paused=true;buildMode=null;armedAbility=null;
-  showDialog(allLost?'EVERY COUNTRY IS LOST':'HALF OF ALL COUNTRIES ARE LOST',`You held for ${daysHeld} days`,allLost?'':'You can keep fighting, but the days after this no longer count.',[
+  showDialog(allLost?'Every country is lost':'Half of all countries are lost',`You held for ${daysHeld} days`,allLost?'':'You can keep fighting, but the days after this no longer count.',[
     {label:'Play again',onClick:newGame},
     allLost?{label:'Look at the map',quiet:true,onClick:goOn}:{label:'Keep fighting',quiet:true,onClick:goOn}
   ]);
@@ -2269,10 +2156,10 @@ function goOn(){unpause();window.Sushi?.hide()}
 function pauseGame(){
   if(screen!=='worldmap'||paused)return;
   paused=true;buildMode=null;armedAbility=null;updateWorldUI();
-  showDialog('PAUSED',`Day ${worldDay}`,'WASD: walk\nE: shoot\nArrow keys: look around\nMouse wheel: closer or farther\nSpace: find your division\nEsc: pause',[
+  showDialog('Paused',`Day ${worldDay}`,'WASD: walk\nE: shoot\nArrow keys: look around\nMouse wheel: closer or farther\nSpace: find your division\nEsc: pause',[
     {label:'Go on',onClick:unpause},
     {label:'Start over',danger:true,onClick:()=>{
-      showDialog('START OVER?','','This world will be gone.',[{label:'Start over',danger:true,onClick:newGame},{label:'Go on',onClick:unpause}]);
+      showDialog('Start over?','','This world will be gone.',[{label:'Start over',danger:true,onClick:newGame},{label:'Go on',onClick:unpause}]);
       dlgEsc=unpause;
     }}
   ]);
@@ -2348,7 +2235,7 @@ function updateWorldMap(){
         playerS._drown=(playerS._drown||0)+1;
         if(playerS._drown>=90){
           playerS.x=home.x;playerS.y=home.y;playerS._drown=0;
-          flash('🌊 Lost at sea — respawned at home','#9cf',1600);
+          flash('Lost at sea — respawned at home','#9cf',1600);
         }
       }
     }else{playerS._drown=0}
@@ -2574,7 +2461,7 @@ function updateWorldMap(){
         // Leave a persistent toxic zone for 120s.
         TOXIC_ZONES.push({x:d.tx,y:d.ty,r:D303_AOE,timer:D303_TOXIC_DURATION,maxTimer:D303_TOXIC_DURATION});
         bomberBlasts.push({x:d.tx,y:d.ty,radius:D303_AOE,dmg:D303_DMG,t:0,dur:60});
-        flash(`☣ D-303 IMPACT — region scorched · 120s toxic zone`,'#9f6',3200);
+        flash(`D-303 IMPACT — region scorched · 120s toxic zone`,'#9f6',3200);
         d.phase='impact';d.t=0;
       }
     }else if(d.phase==='impact'){
@@ -2597,7 +2484,7 @@ function updateWorldMap(){
         const tgt=pickHordeTarget(s.x,s.y);
         if(tgt)makeHorde(s.x,s.y,2,tgt);
         s.hp=0;s._consumed=true; // the horde above is what became of it: the cleanup adds no second one
-        flash(`☣ ${sd.name} infected by toxic zone`,'#9f6',1200);
+        flash(`${sd.name} infected by toxic zone`,'#9f6',1200);
       }
     }
   }
@@ -2642,7 +2529,7 @@ function updateWorldMap(){
       // Pilots can't see through pandemic fog — strike fails to land if target is fogged.
       if(inPandemicFogAt(a.x,a.y)&&scanActive<=0){
         a.failed=true;
-        flash(`✈ Airstrike LOST in fog — no damage`,'#f66',2200);
+        flash(`Airstrike LOST in fog — no damage`,'#f66',2200);
       }else{
         for(const h of hordes){
           if(h.hp<=0)continue;
@@ -2685,7 +2572,7 @@ function updateWorldMap(){
         if(!sd.mobile&&!sd.hp)continue;
         if(Math.hypot(s.x-n.x,s.y-n.y)<NUKE_AOE)s.hp-=NUKE_DMG;
       }
-      flash(`☢ NUCLEAR DETONATION`,'#fa3',3000);
+      flash(`NUCLEAR DETONATION`,'#fa3',3000);
     }
     if(n.timer<=-60)pendingNukes.splice(i,1);
   }
@@ -2700,7 +2587,7 @@ function updateWorldMap(){
           makeHorde(z.x+(Math.random()-.5)*120,z.y+(Math.random()-.5)*120,sz,tgt,rollMutation());
         }
       }
-      flash(`⚠ ${z.name} unleashed an opening swarm`,'#f66',2400);
+      flash(`${z.name} unleashed an opening swarm`,'#f66',2400);
       z.openingBurst=0;
     });
   }
@@ -2734,7 +2621,7 @@ function updateWorldMap(){
             a.zone=z; // back-link so summoner can spawn shield around itself
             z.alphaRef=a;
             const lbl=mut==='alphaSummoner'?'SUMMONER ALPHA':mut==='alphaRunner'?'RUSHER ALPHA':'ALPHA ZOMBIE';
-            flash(`☠ ${lbl} emerged from ${z.name}`,'#f44',2800);
+            flash(`${lbl} emerged from ${z.name}`,'#f44',2800);
           }
         }
       }
@@ -2797,7 +2684,7 @@ function updateWorldMap(){
       }
       if(ok){
         GAS_ZONES.push({x:gx,y:gy,age:0,r:55+Math.random()*25,deployTimer:0});
-        flash(`☢ TOXIC GAS DETECTED — incoming swarm in 10s`,'#ff8',2500);
+        flash(`TOXIC GAS DETECTED — incoming swarm in 10s`,'#ff8',2500);
       }
       gasSpawnTimer=GAS_INTERVAL;
     }
@@ -2857,7 +2744,7 @@ function updateWorldMap(){
       const consumeAmmo=()=>{
         if(pdef.ammo!=null){
           playerS._ammo--;
-          if(playerS._ammo<=0)flash(`${pdef.name} out of ammo`,'#f66',1400);
+          if(playerS._ammo<=0)flash(`${pdef.name} is empty — take another weapon, then this one again`,'#f66',2600);
         }
       };
       if(firing&&pdef&&worldPrepTimer<=0&&warmReady&&ammoOk&&(playerS.cooldown||0)<=0){
@@ -2896,8 +2783,8 @@ function updateWorldMap(){
           }
         }else if(kind==='thrown'){
           // Toss grenade in arc from player toward cursor, capped to pdef.range.
-          const wx=(mouseX-canvas.width/2)/wCam.zoom+wCam.x;
-          const wy=(mouseY-canvas.height/2)/wCam.zoom+wCam.y;
+          const wx=(mouseX-VW/2)/wCam.zoom+wCam.x;
+          const wy=(mouseY-VH/2)/wCam.zoom+wCam.y;
           const dx=wx-playerS.x,dy=wy-playerS.y;
           const dd=Math.hypot(dx,dy)||1;
           const cap=pdef.range||120;
@@ -2912,15 +2799,15 @@ function updateWorldMap(){
           if(step===0){
             playerPortals.length=0;
             playerPortals.push({x:playerS.x,y:playerS.y,t:0});
-            flash('⊙ Portal A placed','#9cf',1000);
+            flash('Portal A placed','#9cf',1000);
             playerS._warperStep=1;
           }else if(step===1){
             playerPortals.push({x:playerS.x,y:playerS.y,t:0});
-            flash('⊙ Portal B placed','#fc6',1000);
+            flash('Portal B placed','#fc6',1000);
             playerS._warperStep=2;
           }else{
             const a=playerPortals[0];
-            if(a){playerS.x=a.x;playerS.y=a.y;flash('⊙ Teleported to A','#c9f',1000);}
+            if(a){playerS.x=a.x;playerS.y=a.y;flash('Teleported to A','#c9f',1000);}
             playerS._warperStep=0;
           }
           playerS.cooldown=shotCooldown(pdef);playerS.flash=8;
@@ -2948,7 +2835,7 @@ function startWaveS(s){
       boss:isBoss,spawn:sp
     });
   }
-  if(s.id===viewedDefId)flash(`⚠ WAVE ${s.wave} — ${s.def.name}`,'#f44',2000);
+  if(s.id===viewedDefId)flash(`WAVE ${s.wave} — ${s.def.name}`,'#f44',2000);
 }
 function spawnZombieS(s,d){
   const px=tilePxFor(s,d.spawn.col,d.spawn.row);
@@ -3050,7 +2937,7 @@ function updatePlayer(s){
   if(p.hp<=0){
     for(let i=0;i<14;i++)particleS(s,p.x,p.y,'#f44');
     p.respawn=300; // ~5s
-    if(s.id===viewedDefId)flash('☠ You died — respawning…','#f66',2000);
+    if(s.id===viewedDefId)flash('You died — respawning…','#f66',2000);
   }
 }
 function updatePlayerBullets(s){
@@ -3161,7 +3048,8 @@ function updateAllDefenses(){
 }
 
 // ── DRAWING ──────────────────────────────────────────────────────────────
-function wm2s(x,y){return{x:(x-wCam.x)*wCam.zoom+canvas.width/2,y:(y-wCam.y)*wCam.zoom+canvas.height/2}}
+const SANS='system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif';
+function wm2s(x,y){return{x:(x-wCam.x)*wCam.zoom+VW/2,y:(y-wCam.y)*wCam.zoom+VH/2}}
 function drawContinents(){
   CONTINENTS.forEach(c=>{
     ctx.beginPath();const p0=wm2s(c.p[0].x,c.p[0].y);ctx.moveTo(p0.x,p0.y);
@@ -3171,7 +3059,7 @@ function drawContinents(){
 }
 
 function drawIntro(){
-  ctx.fillStyle='#020502';ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle='#020502';ctx.fillRect(0,0,VW,VH);
   ctx.save();ctx.globalAlpha=.08;
   const z=wCam.zoom,x=wCam.x,y=wCam.y;wCam.zoom=.3;wCam.x=MAP_W/2;wCam.y=MAP_H/2;drawContinents();
   wCam.zoom=z;wCam.x=x;wCam.y=y;ctx.restore();
@@ -3179,32 +3067,88 @@ function drawIntro(){
   ctx.save();ctx.globalAlpha=introFade;
   const sl=INTRO[introStep];
   if(introStep===0){
-    ctx.fillStyle='#fff';ctx.font='bold 78px Georgia';ctx.textAlign='center';
-    ctx.fillText(sl.t,canvas.width/2,canvas.height/2-40);
-    ctx.fillStyle='#a33';ctx.font='italic 22px Georgia';ctx.fillText(sl.b,canvas.width/2,canvas.height/2+20);
+    ctx.fillStyle='#fff';ctx.font=`bold ${Math.min(78,VW/8)}px Georgia`;ctx.textAlign='center';
+    ctx.fillText(sl.t,VW/2,VH/2-40);
+    ctx.fillStyle='#d66';ctx.font='22px Georgia';ctx.fillText(sl.b,VW/2,VH/2+20);
   }else{
     ctx.fillStyle='#c33';ctx.font='bold 46px Georgia';ctx.textAlign='center';
-    ctx.fillText(sl.t,canvas.width/2,canvas.height/2-110);
-    if(sl.s){ctx.fillStyle='#999';ctx.font='italic 17px Georgia';ctx.fillText(sl.s,canvas.width/2,canvas.height/2-75)}
-    ctx.fillStyle='#ddd';ctx.font='19px Georgia';
-    sl.b.split('\n').forEach((l,i)=>ctx.fillText(l,canvas.width/2,canvas.height/2+0+i*30));
+    ctx.fillText(sl.t,VW/2,VH/2-110);
+    if(sl.s){ctx.fillStyle='#bbb';ctx.font='18px Georgia';ctx.fillText(sl.s,VW/2,VH/2-75)}
+    ctx.fillStyle='#eee';ctx.font=`${Math.min(20,VW/23)}px Georgia`;
+    sl.b.split('\n').forEach((l,i)=>ctx.fillText(l,VW/2,VH/2+0+i*30));
   }
-  if(introFade>.85){
+  if(introFade>.85&&!dlgEl.classList.contains('show')){
     const p=(Math.sin(Date.now()/600)+1)/2;
-    ctx.fillStyle=`rgba(160,160,160,${.4+p*.4})`;ctx.font='15px Georgia';ctx.textAlign='center';
-    ctx.fillText(introStep<INTRO.length-1?'[ click to continue ]':'[ click to begin ]',canvas.width/2,canvas.height-60);
+    ctx.fillStyle=`rgba(226,72,60,${.75+p*.25})`;ctx.beginPath();ctx.roundRect(VW/2-110,VH*.8-32,220,50,10);ctx.fill();
+    ctx.fillStyle='#fff';ctx.font=`bold 20px ${SANS}`;ctx.textAlign='center';
+    ctx.fillText(introStep===0?'Start':introStep<INTRO.length-1?'Next':'Choose a country',VW/2,VH*.8);
   }
   ctx.restore();
 }
 
-function drawWorldMap(){
-  ctx.fillStyle='#0a1e30';ctx.fillRect(0,0,canvas.width,canvas.height);
+// The names of the countries, the ones in danger first. A name that would lie on another one waits
+// until the map is closer or the mouse is on it.
+const CITY_SAYS={attacked:['Under attack','#ff6b5e'],warned:['Zombies coming','#ffb84d'],fallen:['Fallen, click it','#ff6b5e'],saved:['Saved','#8f8'],sealed:['Sealed off','#ffb84d'],scorched:['Scorched','#c96'],pandemic:['Pandemic zone','#ff6b5e'],deserted:['Nobody left','#aaa']};
+const CITY_RANK=['fallen','attacked','sealed','warned','pandemic','scorched','deserted','saved','safe'];
+function drawCityNames(){
+  const taken=[],size=Math.max(13,12*wCam.zoom),dr=Math.max(3,5*wCam.zoom);
+  const near=c=>{const p=wm2s(c.x,c.y);return Math.hypot(p.x-mouseX,p.y-mouseY)<18};
+  const free=box=>taken.every(o=>box[0]>o[2]||box[2]<o[0]||box[1]>o[3]||box[3]<o[1]);
+  const list=WORLD_CITIES.map(c=>({c,rank:near(c)?-1:CITY_RANK.indexOf(c.status)})).sort((a,b)=>a.rank-b.rank);
+  ctx.textAlign='center';ctx.lineJoin='round';
+  for(const{c,rank}of list){
+    const p=wm2s(c.x,c.y);
+    if(p.x<-60||p.y<-30||p.x>VW+60||p.y>VH+30)continue;
+    const sec=c.status==='attacked'&&c.attackedTimer&&worldPrepTimer<=0?CITY_FALL_TIME-c.attackedTimer:c.status==='fallen'?c.fallTimer:c.status==='sealed'?c.sealTimer:0;
+    const says=CITY_SAYS[c.status];
+    ctx.font=`bold ${size}px ${SANS}`;
+    const wide=ctx.measureText(c.name).width/2+3;
+    let y=p.y-dr-5;                                     // above the dot, or below it when that place is taken
+    if(!free([p.x-wide,y-size,p.x+wide,y+3])){y=p.y+dr+size+1;if(!free([p.x-wide,y-size,p.x+wide,y+3])&&rank>=0)continue}
+    taken.push([p.x-wide,y-size,p.x+wide,y+3]);
+    ctx.strokeStyle='rgba(0,0,0,.75)';ctx.lineWidth=3;ctx.strokeText(c.name,p.x,y);
+    ctx.fillStyle=says?says[1]:'#e4e8ea';ctx.fillText(c.name,p.x,y);
+    if(!says)continue;
+    const line=sec>0?`${says[0]} · ${Math.ceil(sec/60)} s`:says[0];
+    ctx.font=`${Math.max(13,10*wCam.zoom)}px ${SANS}`;
+    const half=ctx.measureText(line).width/2+3,under=y<p.y?p.y+dr+16:y+15;
+    const ly=[under,under+15,y-size-3].find(at=>free([p.x-half,at-13,p.x+half,at+3]))??(rank<0?under:0);
+    if(!ly)continue;
+    taken.push([p.x-half,ly-13,p.x+half,ly+3]);
+    ctx.strokeText(line,p.x,ly);ctx.fillStyle='#fff';ctx.fillText(line,p.x,ly);
+  }
+}
+// Where am I? A ring and a word at the player's own division.
+function drawYou(t){
+  const you=worldStructures.find(u=>u._player&&(u.hp||0)>0);
+  if(!you)return;
+  const p=wm2s(you.x,you.y),r=Math.max(16,20*wCam.zoom)+Math.sin(t*4)*2;
+  ctx.strokeStyle='#fff';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.stroke();
+  ctx.font=`bold 15px ${SANS}`;ctx.textAlign='center';ctx.lineJoin='round';
+  ctx.strokeStyle='rgba(0,0,0,.8)';ctx.lineWidth=4;ctx.strokeText('You',p.x,p.y+r+16);
+  ctx.fillStyle='#fff';ctx.fillText('You',p.x,p.y+r+16);
+}
+
+// Sea, countries, forests, snow and mountains never change: painted once for every place the map is moved
+// to, and copied from then on.
+const landCanvas=document.createElement('canvas');let landSeen='';
+function drawLand(){
+  const now=[wCam.x,wCam.y,wCam.zoom,canvas.width,canvas.height,document.documentElement.lang].join();
+  if(now!==landSeen){
+    landSeen=now;
+    paintLand();
+    landCanvas.width=canvas.width;landCanvas.height=canvas.height;
+    landCanvas.getContext('2d').drawImage(canvas,0,0);
+    return;
+  }
+  ctx.drawImage(landCanvas,0,0,VW,VH);
+}
+function paintLand(){
+  ctx.fillStyle='#0a1e30';ctx.fillRect(0,0,VW,VH);
   drawContinents();
   ctx.strokeStyle='rgba(255,255,255,.04)';ctx.lineWidth=.5;
-  for(let lo=-180;lo<=180;lo+=30){const sx=wm2s(ll(lo,0).x,0).x;ctx.beginPath();ctx.moveTo(sx,40);ctx.lineTo(sx,canvas.height);ctx.stroke()}
-  for(let la=-60;la<=60;la+=30){const sy=wm2s(0,ll(0,la).y).y;ctx.beginPath();ctx.moveTo(0,sy);ctx.lineTo(canvas.width,sy);ctx.stroke()}
-
-  const t=Date.now()/1000;
+  for(let lo=-180;lo<=180;lo+=30){const sx=wm2s(ll(lo,0).x,0).x;ctx.beginPath();ctx.moveTo(sx,40);ctx.lineTo(sx,VH);ctx.stroke()}
+  for(let la=-60;la<=60;la+=30){const sy=wm2s(0,ll(0,la).y).y;ctx.beginPath();ctx.moveTo(0,sy);ctx.lineTo(VW,sy);ctx.stroke()}
 
   // Forests — dark green canopy regions. Slow troops; hide hordes from troops at range.
   FOREST_ZONES.forEach(f=>{
@@ -3222,9 +3166,9 @@ function drawWorldMap(){
       ctx.beginPath();ctx.arc(tx,ty,tr.sz*Math.max(.6,wCam.zoom*.9),0,Math.PI*2);ctx.fill();
     }
     ctx.fillStyle='rgba(170,210,170,.55)';
-    ctx.font=`bold ${Math.max(9,11*wCam.zoom)}px Courier New`;
+    ctx.font=`bold ${Math.max(13,11*wCam.zoom)}px ${SANS}`;
     ctx.textAlign='center';
-    ctx.fillText('🌲 '+f.name,sp.x,sp.y-r*.55);
+    if(wCam.zoom>=.8)ctx.fillText(f.name,sp.x,sp.y-r*.55);
   });
 
   // Snowy zones — pale blue/white. Slow both sides; zombies take damage.
@@ -3238,9 +3182,9 @@ function drawWorldMap(){
     ctx.fillStyle=grd;
     ctx.beginPath();ctx.arc(sp.x,sp.y,r,0,Math.PI*2);ctx.fill();
     ctx.fillStyle='rgba(255,255,255,.85)';
-    ctx.font=`bold ${Math.max(9,11*wCam.zoom)}px Courier New`;
+    ctx.font=`bold ${Math.max(13,11*wCam.zoom)}px ${SANS}`;
     ctx.textAlign='center';
-    ctx.fillText('❄ '+s.name,sp.x,sp.y-r*.55);
+    if(wCam.zoom>=.8)ctx.fillText(s.name,sp.x,sp.y-r*.55);
   });
 
   // Mountain zones — brown/grey rocky regions. Slow both sides.
@@ -3254,10 +3198,49 @@ function drawWorldMap(){
     ctx.fillStyle=grd;
     ctx.beginPath();ctx.arc(sp.x,sp.y,r,0,Math.PI*2);ctx.fill();
     ctx.fillStyle='rgba(200,180,160,.75)';
-    ctx.font=`bold ${Math.max(9,11*wCam.zoom)}px Courier New`;
+    ctx.font=`bold ${Math.max(13,11*wCam.zoom)}px ${SANS}`;
     ctx.textAlign='center';
-    ctx.fillText('⛰ '+m.name,sp.x,sp.y-r*.55);
+    if(wCam.zoom>=.8)ctx.fillText(m.name,sp.x,sp.y-r*.55);
   });
+}
+// One zombie, drawn once for each kind, size and direction, then stamped: there are thousands on late days.
+const stamps=new Map();
+function zombieStamp(mutation,mut,r,ang){
+  const turn=Math.round(ang/(Math.PI/8)),key=mutation+'|'+r.toFixed(2)+'|'+turn+'|'+canvas.width;
+  let made=stamps.get(key);
+  if(made)return made;
+  if(stamps.size>600)stamps.clear();
+  const sharp=canvas.width/VW;
+  made=document.createElement('canvas');made.width=made.height=Math.ceil(r*4*sharp);
+  const g=made.getContext('2d');g.scale(made.width/(r*4),made.width/(r*4));g.translate(r*2,r*2);
+  ang=turn*Math.PI/8;
+  // ground shadow
+  g.beginPath();g.ellipse(0,r*.5,r*1.05,r*.45,0,0,Math.PI*2);
+  g.fillStyle='rgba(0,0,0,.45)';g.fill();
+  // body
+  g.fillStyle=mut.color;
+  g.fillRect(-r*.55,-r*.4,r*1.1,r*1.0);
+  g.strokeStyle='#000';g.lineWidth=Math.max(1,1.2*wCam.zoom);
+  g.strokeRect(-r*.55,-r*.4,r*1.1,r*1.0);
+  // head
+  g.beginPath();g.arc(0,-r*.65,r*.45,0,Math.PI*2);
+  g.fillStyle=mut.headColor;g.fill();g.stroke();
+  // arms hint (lurching forward toward target)
+  g.strokeStyle=mut.color;g.lineWidth=Math.max(1.2,1.5*wCam.zoom);g.lineCap='round';
+  const ar=Math.cos(ang),ai=Math.sin(ang);
+  g.beginPath();g.moveTo(-r*.45,-r*.10);g.lineTo(ar*r*.6,ai*r*.6-r*.05);g.stroke();
+  g.beginPath();g.moveTo(r*.45,-r*.10);g.lineTo(ar*r*.7,ai*r*.7+r*.05);g.stroke();
+  // eyes — runner yellow, others red
+  const eyeColor=mutation==='runner'?'#ffeb3b':'#ff4040';
+  g.fillStyle=eyeColor;
+  g.beginPath();g.arc(-r*.16,-r*.70,r*.10,0,Math.PI*2);g.fill();
+  g.beginPath();g.arc(r*.16,-r*.70,r*.10,0,Math.PI*2);g.fill();
+  stamps.set(key,made);
+  return made;
+}
+function drawWorldMap(){
+  const t=Date.now()/1000;
+  drawLand();
 
   // Toxic gas habitat zones — sickly green. Troops dissolve into gas if inside.
   TOXIC_GAS_ZONES.forEach(z=>{
@@ -3271,9 +3254,9 @@ function drawWorldMap(){
     ctx.fillStyle=grd;
     ctx.beginPath();ctx.arc(sp.x,sp.y,r,0,Math.PI*2);ctx.fill();
     ctx.fillStyle='rgba(200,255,150,.85)';
-    ctx.font=`bold ${Math.max(9,11*wCam.zoom)}px Courier New`;
+    ctx.font=`bold ${Math.max(13,11*wCam.zoom)}px ${SANS}`;
     ctx.textAlign='center';
-    ctx.fillText('☠ '+z.name,sp.x,sp.y-r*.55);
+    ctx.fillText(wCam.zoom>=.8?z.name:'Gas',sp.x,sp.y+5);
   });
 
   // Faction bases (UPKR / KAMW) — decorative star + label
@@ -3291,7 +3274,7 @@ function drawWorldMap(){
     ctx.closePath();ctx.fill();
     ctx.strokeStyle='rgba(0,0,0,.6)';ctx.lineWidth=1;ctx.stroke();
     ctx.fillStyle=f.color;
-    ctx.font=`bold ${Math.max(10,12*wCam.zoom)}px Courier New`;
+    ctx.font=`bold ${Math.max(13,12*wCam.zoom)}px ${SANS}`;
     ctx.textAlign='center';
     ctx.fillText(f.name,sp.x,sp.y-r-6);
   });
@@ -3320,8 +3303,8 @@ function drawWorldMap(){
       ctx.beginPath();ctx.arc(sp.x,sp.y,r,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
       // hazard symbol + countdown
       ctx.fillStyle='#ffeb55';
-      ctx.font=`bold ${Math.max(11,13*wCam.zoom)}px Courier New`;ctx.textAlign='center';
-      ctx.fillText('☢ INCOMING',sp.x,sp.y-4);
+      ctx.font=`bold ${Math.max(13,13*wCam.zoom)}px ${SANS}`;ctx.textAlign='center';
+      ctx.fillText('INCOMING',sp.x,sp.y-4);
       ctx.fillText(`${sec}s`,sp.x,sp.y+12);
     }else{
       // active green/yellow toxic cloud
@@ -3341,8 +3324,8 @@ function drawWorldMap(){
         ctx.beginPath();ctx.arc(sp.x+Math.cos(a)*rr,sp.y+Math.sin(a)*rr,2.4,0,Math.PI*2);ctx.fill();
       }
       ctx.fillStyle='#dfff80';
-      ctx.font=`bold ${Math.max(10,12*wCam.zoom)}px Courier New`;ctx.textAlign='center';
-      ctx.fillText('☣ TOXIC',sp.x,sp.y-r-4);
+      ctx.font=`bold ${Math.max(13,12*wCam.zoom)}px ${SANS}`;ctx.textAlign='center';
+      ctx.fillText('TOXIC',sp.x,sp.y-r-4);
     }
   });
 
@@ -3398,11 +3381,11 @@ function drawWorldMap(){
       }
       // progress label near origin
       const sec=Math.ceil((c.evacTimer||0)/60);
-      ctx.fillStyle='#9cf';ctx.font=`bold ${Math.max(9,10*wCam.zoom)}px Courier New`;ctx.textAlign='left';
-      ctx.fillText(`▲ EVAC ${sec}s`,a.x+10,a.y-10);
+      ctx.fillStyle='#9cf';ctx.font=`bold ${Math.max(13,10*wCam.zoom)}px ${SANS}`;ctx.textAlign='left';
+      ctx.fillText(`EVAC ${sec}s`,a.x+10,a.y-10);
     }else if(c.evacuated){
-      ctx.fillStyle='#9cf';ctx.font=`bold ${Math.max(9,10*wCam.zoom)}px Courier New`;ctx.textAlign='left';
-      ctx.fillText('▲ EVACUATED',a.x+10,a.y-10);
+      ctx.fillStyle='#9cf';ctx.font=`bold ${Math.max(13,10*wCam.zoom)}px ${SANS}`;ctx.textAlign='left';
+      ctx.fillText('EVACUATED',a.x+10,a.y-10);
     }
   });
 
@@ -3423,9 +3406,9 @@ function drawWorldMap(){
         ctx.beginPath();ctx.arc(sp.x,sp.y,r,0,Math.PI*2);ctx.stroke();
         ctx.setLineDash([]);
         ctx.fillStyle='rgba(255,120,120,.85)';
-        ctx.font=`bold ${Math.max(9,11*wCam.zoom)}px Courier New`;
+        ctx.font=`bold ${Math.max(13,11*wCam.zoom)}px ${SANS}`;
         ctx.textAlign='center';
-        ctx.fillText('⊘ NO DEPLOY',sp.x,sp.y-r-4);
+        ctx.fillText('NO DEPLOY',sp.x,sp.y-r-4);
       });
       ctx.restore();
     }
@@ -3456,8 +3439,8 @@ function drawWorldMap(){
     ctx.fillStyle='#000';ctx.beginPath();ctx.arc(0,0,baseR*.08,0,Math.PI*2);ctx.fill();
     ctx.restore();
     // label
-    ctx.fillStyle='#f88';ctx.font=`bold ${Math.max(9,11*wCam.zoom)}px Courier New`;ctx.textAlign='center';
-    ctx.fillText(z.name.toUpperCase(),sp.x,sp.y+baseR+14);
+    ctx.fillStyle='#f88';ctx.font=`bold ${Math.max(13,11*wCam.zoom)}px ${SANS}`;ctx.textAlign='center';
+    if(!z.cityId)ctx.fillText(z.name,sp.x,sp.y+baseR+16);
     // HP bar
     if(z.maxHp){
       const bw=Math.max(40,baseR*1.2),bh=5,bx=sp.x-bw/2,by=sp.y-baseR-12;
@@ -3466,19 +3449,19 @@ function drawWorldMap(){
       ctx.fillStyle=pct>.5?'#4f4':pct>.25?'#fa4':'#f44';
       ctx.fillRect(bx,by,bw*pct,bh);
       ctx.strokeStyle='#222';ctx.lineWidth=1;ctx.strokeRect(bx,by,bw,bh);
-      ctx.fillStyle='#fff';ctx.font=`${Math.max(7,8*wCam.zoom)}px 'Courier New'`;
-      ctx.fillText(`${Math.ceil(z.hp)}/${z.maxHp}`,sp.x,by-2);
+      ctx.fillStyle='#fff';ctx.font=`${Math.max(13,8*wCam.zoom)}px ${SANS}`;
+      if(wCam.zoom>=.8)ctx.fillText(`${Math.ceil(z.hp)}/${z.maxHp}`,sp.x,by-3);
     }
   });
 
   // Horde trails
-  hordes.forEach(h=>{
-    if(h.arrived)return;
+  ctx.setLineDash([4,6]);ctx.strokeStyle='rgba(180,40,40,.35)';ctx.lineWidth=1;ctx.beginPath();
+  for(const h of hordes){
+    if(h.arrived)continue;
     const sp=wm2s(h.x,h.y),tp=wm2s(h.target.x,h.target.y);
-    ctx.setLineDash([4,6]);ctx.strokeStyle='rgba(180,40,40,.35)';ctx.lineWidth=1;
-    ctx.beginPath();ctx.moveTo(sp.x,sp.y);ctx.lineTo(tp.x,tp.y);ctx.stroke();
-    ctx.setLineDash([]);
-  });
+    ctx.moveTo(sp.x,sp.y);ctx.lineTo(tp.x,tp.y);
+  }
+  ctx.stroke();ctx.setLineDash([]);
 
   // Hordes
   hordes.forEach(h=>{
@@ -3519,8 +3502,8 @@ function drawWorldMap(){
       ctx.beginPath();ctx.moveTo(sp.x+r*.7,sp.y);ctx.lineTo(sp.x+r*1.1,sp.y+r*.3);ctx.stroke();
       // ALPHA label + HP bar
       ctx.fillStyle='#ff4040';
-      ctx.font=`bold ${Math.max(11,13*wCam.zoom)}px Courier New`;ctx.textAlign='center';
-      const lbl=h.mutation==='alphaSummoner'?'☠ SUMMONER ALPHA':h.mutation==='alphaRunner'?'☠ RUSHER ALPHA':'☠ ALPHA ZOMBIE';
+      ctx.font=`bold ${Math.max(13,13*wCam.zoom)}px ${SANS}`;ctx.textAlign='center';
+      const lbl=h.mutation==='alphaSummoner'?'SUMMONER ALPHA':h.mutation==='alphaRunner'?'RUSHER ALPHA':'ALPHA ZOMBIE';
       ctx.fillText(lbl,sp.x,sp.y-r*1.3);
       const bw=Math.max(40,r*2);
       ctx.fillStyle='#400';ctx.fillRect(sp.x-bw/2,sp.y-r*1.15,bw,4);
@@ -3535,32 +3518,13 @@ function drawWorldMap(){
     }
     // Single-zombie render — one zombie per horde, drawn at half the old footprint.
     const r=(6+h.size*3)*scale*.5;
-    // ground shadow
-    ctx.beginPath();ctx.ellipse(sp.x,sp.y+r*.5,r*1.05,r*.45,0,0,Math.PI*2);
-    ctx.fillStyle='rgba(0,0,0,.45)';ctx.fill();
-    const bob=Math.abs(Math.sin(t*2.2+h.x*.07))*r*.10;
-    // body
-    ctx.fillStyle=mut.color;
-    ctx.fillRect(sp.x-r*.55,sp.y-r*.4-bob,r*1.1,r*1.0);
-    ctx.strokeStyle='#000';ctx.lineWidth=Math.max(1,1.2*wCam.zoom);
-    ctx.strokeRect(sp.x-r*.55,sp.y-r*.4-bob,r*1.1,r*1.0);
-    // head
-    ctx.beginPath();ctx.arc(sp.x,sp.y-r*.65-bob,r*.45,0,Math.PI*2);
-    ctx.fillStyle=mut.headColor;ctx.fill();ctx.stroke();
-    // arms hint (lurching forward toward target)
-    ctx.strokeStyle=mut.color;ctx.lineWidth=Math.max(1.2,1.5*wCam.zoom);ctx.lineCap='round';
-    const ar=Math.cos(ang),ai=Math.sin(ang);
-    ctx.beginPath();ctx.moveTo(sp.x-r*.45,sp.y-r*.10-bob);ctx.lineTo(sp.x+ar*r*.6,sp.y+ai*r*.6-r*.05-bob);ctx.stroke();
-    ctx.beginPath();ctx.moveTo(sp.x+r*.45,sp.y-r*.10-bob);ctx.lineTo(sp.x+ar*r*.7,sp.y+ai*r*.7+r*.05-bob);ctx.stroke();
-    // eyes — runner yellow, others red
-    const eyeColor=h.mutation==='runner'?'#ffeb3b':'#ff4040';
-    ctx.fillStyle=eyeColor;
-    ctx.beginPath();ctx.arc(sp.x-r*.16,sp.y-r*.70-bob,r*.10,0,Math.PI*2);ctx.fill();
-    ctx.beginPath();ctx.arc(sp.x+r*.16,sp.y-r*.70-bob,r*.10,0,Math.PI*2);ctx.fill();
+    if(sp.x<-r*3||sp.y<-r*3||sp.x>VW+r*3||sp.y>VH+r*3)return;
+    const stamp=zombieStamp(h.mutation,mut,r,ang);
+    ctx.drawImage(stamp,sp.x-r*2,sp.y-r*2-Math.abs(Math.sin(t*2.2+h.x*.07))*r*.10,r*4,r*4);
     // mutation label above the horde
-    if(mut.label&&!h.arrived){
+    if(mut.label&&!h.arrived&&wCam.zoom>=.8){
       ctx.fillStyle=h.mutation==='runner'?'#ffd866':'#ff7878';
-      ctx.font=`bold ${Math.max(8,9*wCam.zoom)}px Courier New`;
+      ctx.font=`bold ${Math.max(13,9*wCam.zoom)}px ${SANS}`;
       ctx.textAlign='center';
       ctx.fillText(mut.label,sp.x,sp.y-r-12);
     }
@@ -3675,8 +3639,8 @@ function drawWorldMap(){
       ctx.fillStyle=`rgba(150,255,255,${.10*lifeFrac+bp*.08})`;
       ctx.beginPath();ctx.arc(sp.x,sp.y-mr*.1,mr*1.4,0,Math.PI*2);ctx.fill();
       // Countdown text
-      ctx.fillStyle='#9ff';ctx.font=`bold ${Math.max(9,11*wCam.zoom)}px Courier New`;ctx.textAlign='center';
-      ctx.fillText(`📡 ${Math.ceil((s.life||0)/60)}s`,sp.x,sp.y+mr*1.5);
+      ctx.fillStyle='#9ff';ctx.font=`bold ${Math.max(13,11*wCam.zoom)}px ${SANS}`;ctx.textAlign='center';
+      ctx.fillText(`${Math.ceil((s.life||0)/60)}s`,sp.x,sp.y+mr*1.5);
     }else if(s.type==='mine'){
       const arming=(s.armed||0)<(def.armTime||30);
       const mr=Math.max(3,r*.4);
@@ -3712,7 +3676,7 @@ function drawWorldMap(){
       ctx.beginPath();ctx.arc(sp.x,sp.y,def.radius*wCam.zoom,0,Math.PI*2);ctx.stroke();
       ctx.fillStyle='#234';ctx.fillRect(sp.x-r,sp.y-r,r*2,r*2);
       ctx.strokeStyle='#7af';ctx.lineWidth=2;ctx.strokeRect(sp.x-r,sp.y-r,r*2,r*2);
-      ctx.fillStyle='#7af';ctx.font=`bold ${Math.max(7,9*wCam.zoom)}px Courier New`;ctx.textAlign='center';
+      ctx.fillStyle='#7af';ctx.font=`bold ${Math.max(13,9*wCam.zoom)}px ${SANS}`;ctx.textAlign='center';
       ctx.fillText('+',sp.x,sp.y+3);
       if((s.maxHp||0)>0&&s.hp<s.maxHp){
         const bw=22;
@@ -4616,7 +4580,7 @@ function drawWorldMap(){
       }
       // (Division letter labels removed — sprites are recognizable on their own.)
       if(s.state==='retreat'){
-        ctx.fillStyle='#fa4';ctx.font=`bold ${Math.max(8,10*wCam.zoom)}px Courier New`;
+        ctx.fillStyle='#fa4';ctx.font=`bold ${Math.max(13,10*wCam.zoom)}px ${SANS}`;
         ctx.fillText('!',sp.x,sp.y-r-5);
       }
       if(s.hp<s.maxHp){
@@ -4673,8 +4637,8 @@ function drawWorldMap(){
       ctx.setLineDash([]);
       ctx.beginPath();ctx.moveTo(sp.x-aoe,sp.y);ctx.lineTo(sp.x+aoe,sp.y);
       ctx.moveTo(sp.x,sp.y-aoe);ctx.lineTo(sp.x,sp.y+aoe);ctx.stroke();
-      ctx.fillStyle='#fa6';ctx.font=`bold ${Math.max(11,14*wCam.zoom)}px Courier New`;ctx.textAlign='center';
-      ctx.fillText(`✈ ${(a.timer/60).toFixed(1)}s`,sp.x,sp.y-aoe-6);
+      ctx.fillStyle='#fa6';ctx.font=`bold ${Math.max(13,14*wCam.zoom)}px ${SANS}`;ctx.textAlign='center';
+      ctx.fillText(`${(a.timer/60).toFixed(1)}s`,sp.x,sp.y-aoe-6);
       // Plane flies across the target like a carpet bomber — single bombing run, west→east,
       // with a ground shadow showing altitude. Bomb is released near the midpoint and falls
       // onto the impact shadow at the target.
@@ -4725,8 +4689,8 @@ function drawWorldMap(){
         ctx.beginPath();ctx.arc(sp.x,sp.y,aoe,0,Math.PI*2);ctx.stroke();
         ctx.setLineDash([]);
         ctx.fillStyle=`rgba(255,80,80,${k})`;
-        ctx.font=`bold ${Math.max(11,13*wCam.zoom)}px Courier New`;ctx.textAlign='center';
-        ctx.fillText('✈ LOST IN FOG',sp.x,sp.y);
+        ctx.font=`bold ${Math.max(13,13*wCam.zoom)}px ${SANS}`;ctx.textAlign='center';
+        ctx.fillText('LOST IN FOG',sp.x,sp.y);
       }else{
         ctx.fillStyle=`rgba(255,200,100,${k*.55})`;
         ctx.beginPath();ctx.arc(sp.x,sp.y,aoe*(1+(1-k)*.4),0,Math.PI*2);ctx.fill();
@@ -4767,8 +4731,8 @@ function drawWorldMap(){
       ctx.strokeStyle=`rgba(255,160,60,${.5+p*.5})`;ctx.lineWidth=2;ctx.setLineDash([7,5]);
       ctx.beginPath();ctx.arc(sp.x,sp.y,aoe,0,Math.PI*2);ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillStyle='#fa3';ctx.font=`bold ${Math.max(12,15*wCam.zoom)}px Courier New`;ctx.textAlign='center';
-      ctx.fillText(`☢ ${(n.timer/60).toFixed(1)}s`,sp.x,sp.y-aoe-6);
+      ctx.fillStyle='#fa3';ctx.font=`bold ${Math.max(13,15*wCam.zoom)}px ${SANS}`;ctx.textAlign='center';
+      ctx.fillText(`${(n.timer/60).toFixed(1)}s`,sp.x,sp.y-aoe-6);
     }else{
       // Mushroom-cloud explosion — multi-stage
       const k=Math.max(0,1+n.timer/60);
@@ -4819,7 +4783,7 @@ function drawWorldMap(){
     ctx.fillStyle=`rgba(${i===0?'120,200,240':'240,200,100'},${.25+pulse*.3})`;
     ctx.beginPath();ctx.arc(sp.x,sp.y,baseR*.7,0,Math.PI*2);ctx.fill();
     ctx.fillStyle=col;
-    ctx.font=`bold ${Math.max(11,13*wCam.zoom)}px Courier New`;
+    ctx.font=`bold ${Math.max(13,13*wCam.zoom)}px ${SANS}`;
     ctx.textAlign='center';
     ctx.fillText(i===0?'A':'B',sp.x,sp.y+baseR*.4);
   }
@@ -4857,16 +4821,16 @@ function drawWorldMap(){
     ctx.setLineDash([]);
     ctx.fillStyle='rgba(255,160,60,.10)';
     ctx.beginPath();ctx.arc(mouseX,mouseY,aoe,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle='#fa3';ctx.font='bold 14px Courier New';ctx.textAlign='center';
-    ctx.fillText('☢ FRIENDLY FIRE INSIDE BLAST',mouseX,mouseY-aoe-8);
+    ctx.fillStyle='#fa3';ctx.font=`bold 14px ${SANS}`;ctx.textAlign='center';
+    ctx.fillText('HURTS FRIENDS TOO',mouseX,mouseY-aoe-8);
   }
   if(armedAbility==='emDeploy'){
     const sr=12*wCam.zoom;
     ctx.strokeStyle='rgba(255,200,80,.85)';ctx.lineWidth=2;ctx.setLineDash([4,3]);
     ctx.beginPath();ctx.arc(mouseX,mouseY,sr,0,Math.PI*2);ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle='#fc6';ctx.font='bold 13px Courier New';ctx.textAlign='center';
-    ctx.fillText('⚡ MG DROP',mouseX,mouseY-sr-6);
+    ctx.fillStyle='#fc6';ctx.font=`bold 13px ${SANS}`;ctx.textAlign='center';
+    ctx.fillText('MG TEAM HERE',mouseX,mouseY-sr-6);
   }
   if(armedAbility==='mgStrike'){
     const r=MGSTRIKE_CORRIDOR*wCam.zoom;
@@ -4875,8 +4839,8 @@ function drawWorldMap(){
     ctx.setLineDash([]);
     ctx.fillStyle='rgba(255,200,140,.10)';
     ctx.beginPath();ctx.arc(mouseX,mouseY,r,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle='#fc8';ctx.font='bold 13px Courier New';ctx.textAlign='center';
-    ctx.fillText('✈ STRAFE RUN',mouseX,mouseY-r-6);
+    ctx.fillStyle='#fc8';ctx.font=`bold 13px ${SANS}`;ctx.textAlign='center';
+    ctx.fillText('SHOOT HERE',mouseX,mouseY-r-6);
   }
   if(armedAbility==='kamikaze'){
     const r=KAMIKAZE_AOE*wCam.zoom;
@@ -4885,8 +4849,8 @@ function drawWorldMap(){
     ctx.setLineDash([]);
     ctx.fillStyle='rgba(255,140,90,.10)';
     ctx.beginPath();ctx.arc(mouseX,mouseY,r,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle='#f96';ctx.font='bold 13px Courier New';ctx.textAlign='center';
-    ctx.fillText('💥 KAMIKAZE IMPACT',mouseX,mouseY-r-6);
+    ctx.fillStyle='#f96';ctx.font=`bold 13px ${SANS}`;ctx.textAlign='center';
+    ctx.fillText('CRASH HERE',mouseX,mouseY-r-6);
   }
   if(armedAbility==='carpet'){
     const halfLen=CARPET_HALF_TRACK*wCam.zoom;
@@ -4902,8 +4866,8 @@ function drawWorldMap(){
       const bx=mouseX-halfLen+(halfLen*2)*((bi+0.5)/CARPET_BOMBS);
       ctx.beginPath();ctx.arc(bx,mouseY,halfWid*.55,0,Math.PI*2);ctx.fill();
     }
-    ctx.fillStyle='#fb6';ctx.font='bold 13px Courier New';ctx.textAlign='center';
-    ctx.fillText(`✈✈ CARPET BOMB · ${CARPET_BOMBS}× $${CARPET_COST}`,mouseX,mouseY-halfWid-6);
+    ctx.fillStyle='#fb6';ctx.font=`bold 13px ${SANS}`;ctx.textAlign='center';
+    ctx.fillText('BOMB HERE',mouseX,mouseY-halfWid-6);
   }
   if(armedAbility==='antimatter'){
     // Outer black-hole influence ring + inner detonation core
@@ -4916,8 +4880,8 @@ function drawWorldMap(){
     ctx.beginPath();ctx.arc(mouseX,mouseY,bhR,0,Math.PI*2);ctx.fill();
     ctx.strokeStyle='rgba(255,200,255,.85)';ctx.lineWidth=2;
     ctx.beginPath();ctx.arc(mouseX,mouseY,expR,0,Math.PI*2);ctx.stroke();
-    ctx.fillStyle='#c8f';ctx.font='bold 13px Courier New';ctx.textAlign='center';
-    ctx.fillText('⬣ ANTIMATTER · 1000 dmg singularity',mouseX,mouseY-bhR-6);
+    ctx.fillStyle='#c8f';ctx.font=`bold 13px ${SANS}`;ctx.textAlign='center';
+    ctx.fillText('BLACK HOLE HERE',mouseX,mouseY-bhR-6);
   }
   if(armedAbility==='d303'){
     // Wide AOE ring + inner core. Shows the kill radius covering ~all of China.
@@ -4930,8 +4894,8 @@ function drawWorldMap(){
     // Toxic-hazard symbol crosshair
     ctx.strokeStyle='rgba(160,255,120,.85)';ctx.lineWidth=1.5;
     ctx.beginPath();ctx.moveTo(mouseX-12,mouseY);ctx.lineTo(mouseX+12,mouseY);ctx.moveTo(mouseX,mouseY-12);ctx.lineTo(mouseX,mouseY+12);ctx.stroke();
-    ctx.fillStyle='#9f6';ctx.font='bold 13px Courier New';ctx.textAlign='center';
-    ctx.fillText('☣ D-303 · 5×10¹⁸ dmg · 120s toxic zone',mouseX,mouseY-aoeR-6);
+    ctx.fillStyle='#9f6';ctx.font=`bold 13px ${SANS}`;ctx.textAlign='center';
+    ctx.fillText('D-303: GAS FOR 120 S',mouseX,mouseY-aoeR-6);
   }
   // Render in-flight kamikaze planes — flying toward target firing MG, then crashing.
   pendingKamikazes.forEach(k=>{
@@ -5116,9 +5080,8 @@ function drawWorldMap(){
     ctx.strokeStyle='rgba(220,255,160,.9)';ctx.lineWidth=Math.max(2,3*wCam.zoom);
     ctx.beginPath();ctx.arc(tp.x,tp.y,r*.3,-Math.PI/2,-Math.PI/2+Math.PI*2*k);ctx.stroke();
     // Hazard symbol + remaining seconds
-    ctx.fillStyle='#9f6';ctx.font=`bold ${Math.max(10,12*wCam.zoom)}px Courier New`;ctx.textAlign='center';
-    ctx.fillText('☣',tp.x,tp.y+4*wCam.zoom);
-    ctx.fillStyle='rgba(220,255,180,.85)';ctx.font=`${Math.max(9,10*wCam.zoom)}px Courier New`;
+    ctx.fillStyle='#9f6';ctx.font=`bold ${Math.max(13,12*wCam.zoom)}px ${SANS}`;ctx.textAlign='center';
+    ctx.fillStyle='rgba(220,255,180,.85)';ctx.font=`${Math.max(13,10*wCam.zoom)}px ${SANS}`;
     ctx.fillText(`${Math.ceil(z.timer/60)}s`,tp.x,tp.y+r*.3+12);
   });
   // Render in-flight D-303 missiles — green missile streak, then big toxic impact flash.
@@ -5257,38 +5220,9 @@ function drawWorldMap(){
     ctx.fillStyle=c.status==='fallen'?'#c33':c.status==='saved'?'#4f4':c.status==='attacked'?'#f44':c.status==='warned'?'#fa4':c.status==='sealed'?'#fa4':c.status==='scorched'?'#963':c.status==='pandemic'?'#f33':c.status==='deserted'?'#666':'#ddd';
     ctx.fill();ctx.strokeStyle='#222';ctx.lineWidth=1;ctx.stroke();
 
-    if(wCam.zoom>.38){
-      ctx.fillStyle=c.status==='attacked'?'#f88':c.status==='warned'?'#fc8':c.status==='saved'?'#8f8':c.status==='fallen'?'#f88':c.status==='sealed'?'#fc8':c.status==='scorched'?'#c96':c.status==='pandemic'?'#f66':c.status==='deserted'?'#888':'#bbb';
-      ctx.font=`${Math.max(10,12*wCam.zoom)}px Georgia`;ctx.textAlign='center';
-      ctx.fillText(c.name,sp.x,sp.y-dr-4);
-      const labels={attacked:'⚠ UNDER ATTACK',warned:'⚠ HORDE INBOUND',fallen:'☠ FALLEN',saved:'SAVED',sealed:'🚫 SEALED',scorched:'☢ SCORCHED',pandemic:'☣ PANDEMIC',deserted:'☐ DESERTED'};
-      if(labels[c.status]&&CITY_DEF[c.id]){
-        ctx.font=`${Math.max(9,10*wCam.zoom)}px 'Courier New'`;
-        ctx.fillStyle=c.status==='warned'?'#fa4':c.status==='attacked'?'#f44':c.status==='fallen'?'#f55':c.status==='sealed'?'#fa4':c.status==='scorched'?'#c96':c.status==='pandemic'?'#f44':c.status==='deserted'?'#888':'#4f4';
-        ctx.fillText(labels[c.status],sp.x,sp.y+dr+14);
-        if(c.status==='attacked'&&!beingDefended&&c.attackedTimer&&worldPrepTimer<=0){
-          const sec=Math.ceil((CITY_FALL_TIME-c.attackedTimer)/60);
-          ctx.fillStyle=sec<=8?'#f66':'#fa6';ctx.font=`${Math.max(8,9*wCam.zoom)}px 'Courier New'`;
-          ctx.fillText(`falls in ${sec}s`,sp.x,sp.y+dr+26);
-        }
-        if(c.status==='fallen'&&!beingDefended&&(c.fallTimer||0)>0){
-          const sec=Math.ceil(c.fallTimer/60);
-          ctx.fillStyle=sec<=10?'#f66':'#fa6';ctx.font=`${Math.max(8,9*wCam.zoom)}px 'Courier New'`;
-          ctx.fillText(`pandemic in ${sec}s — click`,sp.x,sp.y+dr+26);
-        }
-        if(c.status==='sealed'&&(c.sealTimer||0)>0){
-          const sec=Math.ceil(c.sealTimer/60);
-          ctx.fillStyle=sec<=5?'#f66':'#fa6';ctx.font=`${Math.max(8,9*wCam.zoom)}px 'Courier New'`;
-          ctx.fillText(`seal breaks in ${sec}s`,sp.x,sp.y+dr+26);
-        }
-        if(beingDefended){
-          const d=defenses[c.id];
-          ctx.fillStyle='#9cf';ctx.font=`${Math.max(8,9*wCam.zoom)}px 'Courier New'`;
-          ctx.fillText(`⚔ DEFENDING W${d.wave}/${d.maxWaves} · ❤${d.lives}`,sp.x,sp.y+dr+26);
-        }
-      }
-    }
   });
+  drawCityNames();
+  drawYou(t);
 
   // Build cursor preview
   if(buildMode){
@@ -5302,27 +5236,26 @@ function drawWorldMap(){
       ctx.strokeStyle=ok?faint(def.color,.53):'#f668';ctx.setLineDash([4,4]);ctx.lineWidth=1;
       ctx.beginPath();ctx.arc(mouseX,mouseY,rng,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
       ctx.restore();
-      ctx.fillStyle=ok?'#fff':'#f88';ctx.font='12px Courier New';ctx.textAlign='center';
+      ctx.fillStyle=ok?'#fff':'#f88';ctx.font=`bold 14px ${SANS}`;ctx.textAlign='center';
       ctx.fillText(`${def.name} · $${def.cost}`,mouseX,mouseY-22);
     }
   }
 
-  // Prep banner
+  // Before the first zombies: how long, and what it is all about
   if(worldPrepTimer>0){
-    const sec=Math.ceil(worldPrepTimer/60);
-    ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(canvas.width/2-220,canvas.height-180,440,52);
-    ctx.fillStyle='#fa4';ctx.font='bold 18px Courier New';ctx.textAlign='center';
-    ctx.fillText(`⏳ GLOBAL PREP — hordes arrive in ${sec}s`,canvas.width/2,canvas.height-160);
-    ctx.fillStyle='#aaa';ctx.font='12px Georgia';
-    ctx.fillText('Place artillery, bases, and divisions before the dead start moving',canvas.width/2,canvas.height-140);
+    ctx.fillStyle='rgba(0,0,0,.72)';ctx.fillRect(VW/2-250,54,500,52);
+    ctx.fillStyle='#ffb84d';ctx.font=`bold 18px ${SANS}`;ctx.textAlign='center';
+    ctx.fillText(`Get ready — zombies come in ${Math.ceil(worldPrepTimer/60)} s`,VW/2,76);
+    ctx.fillStyle='#ddd';ctx.font=`14px ${SANS}`;
+    ctx.fillText(`Hold the countries. When ${HALF} are lost, it is over.`,VW/2,97);
   }
 
-  const fallen=WORLD_CITIES.filter(c=>c.status==='fallen').length;
-  const saved=WORLD_CITIES.filter(c=>c.status==='saved').length;
   const attacked=WORLD_CITIES.filter(c=>c.status==='attacked').length;
   const warned=WORLD_CITIES.filter(c=>c.status==='warned').length;
-  dayText.textContent=`☣ DAY ${worldDay} · 💰 ${worldGold}`;
-  statusText.innerHTML=`<span style="color:#f44">Fallen: ${fallen}</span> · <span style="color:#fa4">Inbound: ${warned}</span> · <span style="color:#f88">Attack: ${attacked}</span> · <span style="color:#4f4">Saved: ${saved}</span>`;
+  put(dayText,`Day ${worldDay}`);
+  put(goldText,`$${worldGold}`);
+  put(lostText,halfLost?`Lost: ${countriesLost()}`:`Lost: ${countriesLost()} of ${HALF}`);
+  put(statusText,attacked?`Under attack: ${attacked}`:warned?`Zombies on the way: ${warned}`:'');
   updateWorldUI();
 }
 
@@ -5330,7 +5263,7 @@ const BUILDING_COLORS=['#2a2e22','#262b1e','#2d3525','#28301a','#222a1c','#30322
 function drawCityDefense(){
   const s=defenses[viewedDefId];if(!s)return;
   const ox=s.offset.x,oy=s.offset.y;
-  ctx.fillStyle='#070707';ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle='#070707';ctx.fillRect(0,0,VW,VH);
   ctx.fillStyle='#0a0a0a';ctx.fillRect(ox-30,oy-30,GRID_W*TILE+60,GRID_H*TILE+60);
 
   for(let row=0;row<GRID_H;row++)for(let col=0;col<GRID_W;col++){
@@ -5465,17 +5398,17 @@ function drawCityDefense(){
   // HUD for current city
   const sec=Math.ceil(s.nextWaveDelay/60);
   let waveLine='';
-  if(s.prepActive){waveLine=`<div style="color:#fa4">⏳ PREP: ${sec}s</div>`}
+  if(s.prepActive){waveLine=`<div style="color:#fa4">PREP: ${sec}s</div>`}
   else if(s.betweenWaves){waveLine=`<div style="color:#aaa">Next wave: ${sec}s</div>`}
-  else{waveLine=`<div style="color:#ff6">⚔ WAVE ACTIVE</div>`}
+  else{waveLine=`<div style="color:#ff6">WAVE ACTIVE</div>`}
   // Other defenses summary
   let others='';
   Object.values(defenses).forEach(d=>{
     if(d.id===s.id||d.result)return;
-    others+=`<div style="color:#9cf;font-size:11px">⚔ ${d.def.name}: W${d.wave}/${d.maxWaves} ❤${d.lives}</div>`;
+    others+=`<div style="color:#9cf;font-size:11px">${d.def.name}: W${d.wave}/${d.maxWaves} ${d.lives}</div>`;
   });
-  hudEl.innerHTML=`<div style="color:#c33;font-weight:bold;letter-spacing:2px;margin-bottom:4px">${s.def.name.toUpperCase()}</div><div style="color:#ffd700">💰 ${s.gold}</div><div style="color:#88aaff">📡 Wave ${s.wave}/${s.maxWaves}</div><div style="color:#ff8888">❤ HQ: ${s.lives}</div><div style="color:#88ff88">👥 ${s.soldiers.length} units · ☣ ${s.zombies.length}</div>${waveLine}${others?'<hr style="border-color:#222;margin:4px 0">'+others:''}`;
-  dayText.textContent=`☣ DEFENDING: ${s.def.name.toUpperCase()}`;
+  hudEl.innerHTML=`<div style="color:#c33;font-weight:bold;letter-spacing:2px;margin-bottom:4px">${s.def.name.toUpperCase()}</div><div style="color:#ffd700">${s.gold}</div><div style="color:#88aaff">Wave ${s.wave}/${s.maxWaves}</div><div style="color:#ff8888">HQ: ${s.lives}</div><div style="color:#88ff88">${s.soldiers.length} units · ${s.zombies.length}</div>${waveLine}${others?'<hr style="border-color:#222;margin:4px 0">'+others:''}`;
+  dayText.textContent=`DEFENDING: ${s.def.name.toUpperCase()}`;
   statusText.textContent=s.prepActive?'Buy soldiers — they spawn at HQ and advance':'Soldiers auto-advance · retreat to HQ when zombies close';
 }
 
@@ -5489,11 +5422,11 @@ function update(){
   if(screen==='citydefense')updateSoldierUI();
 }
 function render(){
-  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.clearRect(0,0,VW,VH);
   if(screen==='intro')drawIntro();
   else if(screen==='worldmap')drawWorldMap();
   else if(screen==='citydefense')drawCityDefense();
-  else if(screen==='result'){if(viewedDefId&&defenses[viewedDefId])drawCityDefense();ctx.fillStyle='rgba(0,0,0,.75)';ctx.fillRect(0,0,canvas.width,canvas.height)}
+  else if(screen==='result'){if(viewedDefId&&defenses[viewedDefId])drawCityDefense();ctx.fillStyle='rgba(0,0,0,.75)';ctx.fillRect(0,0,VW,VH)}
 }
 // The game counts in steps, sixty to a second, however often the screen draws: a fast screen gets no
 // faster zombies. After a hiccup at most five steps are caught up.
