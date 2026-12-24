@@ -1628,6 +1628,8 @@ function spawnTracer(s,target,def){
   });
 }
 function updateWorldProjectiles(){
+  for(const smoke of [bomberBlasts,toxicGasPuffs])
+    for(let i=smoke.length-1;i>=0;i--)if(++smoke[i].t>=smoke[i].dur)smoke.splice(i,1);
   for(let i=worldProjectiles.length-1;i>=0;i--){
     const p=worldProjectiles[i];
     p.t++;
@@ -3211,15 +3213,12 @@ function drawWorldMap(){
   });
 
   // Toxic gas puffs from dissolved troops
-  for(let i=toxicGasPuffs.length-1;i>=0;i--){
-    const p=toxicGasPuffs[i];
+  for(const p of toxicGasPuffs){
     const sp=wm2s(p.x,p.y);
     const a=1-p.t/p.dur;
     const rad=(4+p.t*.5)*wCam.zoom;
     ctx.fillStyle=`rgba(150,210,90,${a*.7})`;
     ctx.beginPath();ctx.arc(sp.x,sp.y,rad,0,Math.PI*2);ctx.fill();
-    p.t++;
-    if(p.t>=p.dur)toxicGasPuffs.splice(i,1);
   }
 
   // Toxic gas zones — yellow warning, then green deployment cloud spilling zombies
@@ -3889,7 +3888,7 @@ function drawWorldMap(){
           ctx.fillStyle='#3a4a5a';ctx.fillRect(-sr*1.30,-sr*.40,sr*2.60,sr*.80);
           ctx.strokeRect(-sr*1.30,-sr*.40,sr*2.60,sr*.80);
           // runway centerline
-          ctx.strokeStyle='#fff8';ctx.setLineDash([sr*.18,sr*.16]);ctx.lineWidth=outline=Math.max(.8,1*wCam.zoom);
+          ctx.strokeStyle='#fff8';ctx.setLineDash([sr*.18,sr*.16]);ctx.lineWidth=Math.max(.8,1*wCam.zoom);
           ctx.beginPath();ctx.moveTo(-sr*1.20,0);ctx.lineTo(sr*1.10,0);ctx.stroke();
           ctx.setLineDash([]);ctx.strokeStyle='#000';ctx.lineWidth=olw;
           // runway end stripes
@@ -4699,11 +4698,8 @@ function drawWorldMap(){
       ctx.beginPath();ctx.arc(sp.x,sp.y-aoe*.7*(1-k),aoe*.35,0,Math.PI*2);ctx.fill();
     }
   });
-  // Bomber zombie death blasts — fireball + ring shockwave, ticks down each frame
-  for(let i=bomberBlasts.length-1;i>=0;i--){
-    const b=bomberBlasts[i];
-    b.t++;
-    if(b.t>=b.dur){bomberBlasts.splice(i,1);continue;}
+  // Bomber zombie death blasts — fireball + ring shockwave
+  for(const b of bomberBlasts){
     const k=b.t/b.dur; // 0→1
     const sp=wm2s(b.x,b.y);
     const r=b.radius*wCam.zoom;
@@ -5414,8 +5410,20 @@ function render(){
   else if(screen==='citydefense')drawCityDefense();
   else if(screen==='result'){if(viewedDefId&&defenses[viewedDefId])drawCityDefense();ctx.fillStyle='rgba(0,0,0,.75)';ctx.fillRect(0,0,canvas.width,canvas.height)}
 }
-function loop(){update();render();requestAnimationFrame(loop)}
-loop();
+// The game counts in steps, sixty to a second, however often the screen draws: a fast screen gets no
+// faster zombies. After a hiccup at most five steps are caught up.
+const STEP=1000/60;
+let stepsAt=performance.now(),stepsDue=0;
+function loop(now){
+  requestAnimationFrame(loop);
+  let passed=now-stepsAt;stepsAt=now;
+  if(Math.abs(passed-STEP)<1.5)passed=STEP; // a screen of sixty a second: exactly one step for every picture
+  stepsDue=Math.min(stepsDue+Math.max(0,passed),STEP*5);
+  if(stepsDue<STEP-.01)return;
+  while(stepsDue>=STEP-.01){stepsDue-=STEP;update()}
+  render();
+}
+requestAnimationFrame(loop);
 </script>
 </body>
 </html>
