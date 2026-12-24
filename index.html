@@ -353,15 +353,18 @@ function addPandemicZone(lon,lat,name,kind){
   const p=ll(lon,lat);
   PANDEMIC_ZONES.push({x:p.x,y:p.y,name,kind:kind||'normal',spawnTimer:60,pulse:0,hp:ORIGIN_ZONE_HP,maxHp:ORIGIN_ZONE_HP,cityId:null,alphaId:null,alphaCooldown:0,alphaSpawned:false});
 }
-// Ground zero — Banda Sea: fast island-spread (rapid bursts, far reach)
-addPandemicZone(125,-5,'Pandemic Zone Alpha','spread');
-// D42: mass output — multiple hordes per pulse
-addPandemicZone(22,2,'D42','mass');
-// Area 51: heavy mutations + houses the singular Alpha Zombie
-addPandemicZone(-116,37,'Area 51','alpha');
-// D42 and Area 51 are land-locked and tend to get cleared too fast — give them
-// a 5-horde opening salvo the moment prep ends.
-PANDEMIC_ZONES.forEach(z=>{if(z.name==='D42'||z.name==='Area 51')z.openingBurst=5});
+function firstPandemicZones(){
+  // Ground zero — Banda Sea: fast island-spread (rapid bursts, far reach)
+  addPandemicZone(125,-5,'Pandemic Zone Alpha','spread');
+  // D42: mass output — multiple hordes per pulse
+  addPandemicZone(22,2,'D42','mass');
+  // Area 51: heavy mutations + houses the singular Alpha Zombie
+  addPandemicZone(-116,37,'Area 51','alpha');
+  // D42 and Area 51 are land-locked and tend to get cleared too fast — give them
+  // a 5-horde opening salvo the moment prep ends.
+  PANDEMIC_ZONES.forEach(z=>{if(z.name==='D42'||z.name==='Area 51')z.openingBurst=5});
+}
+firstPandemicZones();
 // Recon — Satellite Scan ability. While scanActive>0 fog/forest don't blind targeting and
 // hidden hordes/troops are visible to the player.
 const SCAN_COST=500;
@@ -622,12 +625,15 @@ const waveMsgEl=document.getElementById('waveMsg');
 const leaveBtn=document.getElementById('leaveBtn');
 leaveBtn.onclick=()=>returnToMap();
 
+let dlgCity=null; // the open dialog is about this country, as it was then: {city,status}
+let dlgEsc=null;  // what Esc does in the open dialog
 function showDialog(t,s,b,btns){
+  document.getElementById('endRank')?.remove();dlgCity=dlgEsc=null;
   dlgTitle.textContent=t;dlgSub.textContent=s||'';dlgStory.textContent=b||'';dlgBtns.innerHTML='';
-  btns.forEach(o=>{const e=document.createElement('button');e.textContent=o.label;if(o.danger)e.className='danger';e.onclick=o.onClick;dlgBtns.appendChild(e)});
+  btns.forEach(o=>{const e=document.createElement('button');e.textContent=o.label;if(o.danger||o.quiet)e.className=o.danger?'danger':'quiet';e.onclick=o.onClick;dlgBtns.appendChild(e)});
   dlgEl.classList.add('show');
 }
-function hideDialog(){dlgEl.classList.remove('show')}
+function hideDialog(){dlgEl.classList.remove('show');document.getElementById('endRank')?.remove();dlgCity=dlgEsc=null}
 
 // ── FLAGS ──────────────────────────────────────────────────────────────
 // Simplified national flags drawn into a circle of radius r at origin (0,0).
@@ -788,7 +794,8 @@ function showCountryPicker(){
       dlgBtns.style.maxHeight='';dlgBtns.style.overflowY='';
       screen='worldmap';topbar.classList.add('show');buildWorldUI();uiEl.classList.add('show');
       spawnPlayerDivision();
-      flash(`Playing as ${c.name} — WASD: walk · E: shoot · arrow keys: look around`,'#9cf',6000);
+      paused=false;
+      flash(`Playing as ${c.name} — WASD: walk · E: shoot · arrow keys: look around`,'#9cf',9000);
       window.Sushi?.play();
     };
     dlgBtns.appendChild(e);
@@ -799,6 +806,12 @@ function showCountryPicker(){
 const EVAC_TIME=900; // 15s evacuation delay
 const EVAC_COST=200;
 function openCityDialog(id){
+  cityDialog(id);
+  const wc=WORLD_CITIES.find(c=>c.id===id);
+  if(wc)dlgCity={city:wc,status:wc.status};
+  dlgEsc=hideDialog;
+}
+function cityDialog(id){
   const def=CITY_DEF[id],wc=WORLD_CITIES.find(c=>c.id===id);if(!def||!wc)return;
   if(wc.status==='fallen'&&(wc.fallTimer||0)>0){showFallenChoiceDialog(id);return}
   const head=def.country+' — Population: '+def.pop;
@@ -1248,6 +1261,7 @@ const keyName=e=>/^Key[A-Z]$/.test(e.code)?e.code.slice(3).toLowerCase():(e.key|
 const typing=e=>e.target instanceof Element&&e.target.matches('input,textarea,select,[contenteditable]');
 addEventListener('keydown',e=>{
   if(typing(e)||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.code==='Escape'||e.code==='KeyP'){if(!e.repeat)stepBack(e.code==='Escape');return}
   keys[keyName(e)]=true;
   // Stop arrow keys from scrolling the page when the game is running.
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();
@@ -1255,6 +1269,14 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>{keys[keyName(e)]=false});
 // Whoever leaves the window lets go of every key, or the soldier would walk on alone.
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGame()});
+// Esc gives up what is in the hand, closes a window, and pauses; P only pauses.
+function stepBack(esc){
+  if(screen!=='worldmap')return;
+  if(dlgEl.classList.contains('show'))dlgEsc?.();
+  else if(esc&&(buildMode||armedAbility)){buildMode=null;armedAbility=null;updateWorldUI()}
+  else pauseGame();
+}
 canvas.addEventListener('mousemove',e=>{
   const r=canvas.getBoundingClientRect();mouseX=e.clientX-r.left;mouseY=e.clientY-r.top;
 });
@@ -2213,13 +2235,71 @@ function chooseSeal(id){
 // The world map has no end, so the board counts the days until half the countries are lost.
 // The game goes on after that. Whoever never loses half still gets a score: every 25 days
 // the day so far is sent, and the board keeps the best.
-let halfLost=false;
+let halfLost=false,allLost=false;
+const HALF=Math.ceil(WORLD_CITIES.length/2);
+function countriesLost(){return WORLD_CITIES.filter(c=>['fallen','pandemic','scorched','sealed','deserted'].includes(c.status)).length}
 function boardDay(){
-  if(halfLost)return;
-  const lost=WORLD_CITIES.filter(c=>['fallen','pandemic','scorched','sealed','deserted'].includes(c.status)).length;
-  halfLost=lost>=WORLD_CITIES.length/2;
-  if(halfLost)flash(`Half the world is lost — you held for ${worldDay} days`,'#fc6',5000);
-  if(halfLost||worldDay%25===0)window.Sushi?.over({days:worldDay},{goesOn:true});
+  if(allLost)return;
+  const lost=countriesLost(),counted=halfLost;
+  allLost=lost===WORLD_CITIES.length;
+  if(!counted){
+    halfLost=lost>=HALF;
+    if(halfLost)showEnd();
+    else if(worldDay%25===0)window.Sushi?.over({days:worldDay},{goesOn:true});
+  }else if(allLost)showEnd(true);
+}
+let daysHeld=0; // the days that count, once half the countries are lost
+function showEnd(counted){
+  if(!counted)daysHeld=worldDay;
+  paused=true;buildMode=null;armedAbility=null;
+  showDialog(allLost?'EVERY COUNTRY IS LOST':'HALF OF ALL COUNTRIES ARE LOST',`You held for ${daysHeld} days`,allLost?'':'You can keep fighting, but the days after this no longer count.',[
+    {label:'Play again',onClick:newGame},
+    allLost?{label:'Look at the map',quiet:true,onClick:goOn}:{label:'Keep fighting',quiet:true,onClick:goOn}
+  ]);
+  if(counted)return;
+  const rank=document.createElement('div');rank.id='endRank';dlgStory.after(rank);
+  window.Sushi?.show();
+  window.Sushi?.over({days:worldDay},{into:'#endRank'});
+}
+
+// ── PAUSE AND A NEW GAME ─────────────────────────────────────────────────
+let paused=false;
+function unpause(){hideDialog();paused=false}
+function goOn(){unpause();window.Sushi?.hide()}
+function pauseGame(){
+  if(screen!=='worldmap'||paused)return;
+  paused=true;buildMode=null;armedAbility=null;updateWorldUI();
+  showDialog('PAUSED',`Day ${worldDay}`,'WASD: walk\nE: shoot\nArrow keys: look around\nMouse wheel: closer or farther\nSpace: find your division\nEsc: pause',[
+    {label:'Go on',onClick:unpause},
+    {label:'Start over',danger:true,onClick:()=>{
+      showDialog('START OVER?','','This world will be gone.',[{label:'Start over',danger:true,onClick:newGame},{label:'Go on',onClick:unpause}]);
+      dlgEsc=unpause;
+    }}
+  ]);
+  dlgEsc=unpause;
+}
+// Everything back to the first day, then a country is picked again. The days so far count.
+function newGame(){
+  if(!halfLost&&worldDay>0)window.Sushi?.over({days:worldDay});
+  resetWorld();
+  hideDialog();showCountryPicker();
+}
+function resetWorld(){
+  paused=true;halfLost=allLost=false;
+  worldDay=worldTimer=worldGoldTick=0;worldGold=3000;
+  hordeSpawnTimer=worldPrepTimer=1200;gasSpawnTimer=GAS_INTERVAL;
+  hordes=[];worldStructures=[];
+  for(const list of [worldProjectiles,GAS_ZONES,TOXIC_ZONES,PANDEMIC_ZONES,pendingAirstrikes,pendingNukes,pendingMGStrikes,pendingKamikazes,pendingCarpets,pendingAntimatters,pendingD303s,bomberBlasts,toxicGasPuffs,playerGrenades,playerPortals])list.length=0;
+  scanActive=scanCool=airstrikeCool=nukeCool=emDeployCool=mgStrikeCool=kamikazeCool=carpetCool=antimatterCool=d303Cool=0;
+  buildMode=armedAbility=pilotedShip=null;_shipClickIdx=-1;
+  for(const id in defenses)delete defenses[id];
+  viewedDefId=null;
+  WORLD_CITIES.forEach(c=>{
+    c.status=c.id==='indonesia'?'attacked':'safe';
+    c.attackedTimer=c.fallTimer=c.sealTimer=c.evacTimer=0;
+    c.evacuating=c.evacuated=c._dusted=false;
+  });
+  firstPandemicZones();spawnStarterMilitary();
 }
 
 // ── WORLD UPDATE LOOP ────────────────────────────────────────────────────
@@ -2239,9 +2319,10 @@ function updateWorldMap(){
     wCam.x=Math.max(0,Math.min(MAP_W,wCam.x+kdx/len*panSpd));
     wCam.y=Math.max(0,Math.min(MAP_H,wCam.y+kdy/len*panSpd));
   }
-  // Player division control: WASD moves, E fires.
+  // Player division control: WASD moves, E fires. Space brings the map to it.
   const playerS=worldStructures.find(u=>u._player&&(u.hp||0)>0);
   if(playerS){
+    if(keys[' ']){wCam.x+=(playerS.x-wCam.x)*.15;wCam.y+=(playerS.y-wCam.y)*.15}
     const pdef=buildDef(playerS.type);
     // Auto-aim: always face the nearest zombie globally so the weapon points at the threat.
     let nearestH=null,nearestD=Infinity;
@@ -2849,6 +2930,8 @@ function updateWorldMap(){
   }
   updateWorldProjectiles();
   updateAttackedCities();
+  // The country in the open dialog is another case by now: what the buttons offer is gone.
+  if(dlgCity&&dlgCity.city.status!==dlgCity.status)hideDialog();
 }
 
 // ── DEFENSE SIM (per-city) ──────────────────────────────────────────────
@@ -5400,6 +5483,7 @@ function drawCityDefense(){
 function update(){
   const account=document.getElementById('sgl-account-modal');
   if(account&&!account.hidden)return; // the account window is open: the dead wait
+  if(paused)return;
   if(screen==='worldmap'||screen==='citydefense')updateAllDefenses();
   if(screen==='worldmap'||screen==='citydefense')updateWorldMap();
   if(screen==='citydefense')updateSoldierUI();
