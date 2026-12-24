@@ -71,7 +71,7 @@
     'Transport Carrier': '运输舰', 'Drops 2 Rifle Divs + 1 MG Div on shore · keeps fighting': '送 3 队士兵上岸，自己接着打', 'Aircraft Carrier': '航空母舰', 'Cannon + 3 AK planes near shore · day 30+': '有大炮 · 放出 3 架飞机 · 第 30 天起',
     '{what} · ${0}': '{what} · ${0}', '{what} — {why}': '{what}：{why}', 'unlocks on day {0}': '第 {0} 天才能用', 'unlocks when China is under threat': '中国有危险时才能用', 'unlocks when world falls ({0} non-Asian nation still standing)': '亚洲以外的国家全丢了才能用（还剩 {0} 个）', 'unlocks when world falls ({0} non-Asian nations still standing)': '亚洲以外的国家全丢了才能用（还剩 {0} 个）',
     'Click on map to place {what} · click button to cancel': '点地图，放{what} · 再按一次按钮就不放了', 'Not enough gold (${0})': '钱不够，要 ${0}', '✓ {what} deployed': '✓ {what}放好了', 'Naval units must be deployed in the ocean': '船只能放在海里', "Ground units can't deploy in the ocean": '这个不能放在海里', 'Too close to {zone} — pull back further': '离{zone}太近了，放远一点',
-    'Must deploy on land': '只能放在陆地上', 'A254 — TIME TO UNLEASH OUR GREATEST WEAPON': 'A254：最强的武器出场了',
+    'Must deploy on land': '只能放在陆地上', 'Poison gas here — nobody can stand in it': '这里全是毒气，站不了人', 'A254 — TIME TO UNLEASH OUR GREATEST WEAPON': 'A254：最强的武器出场了',
 
     // the special ones
     '📡 Satellite Scan': '📡 卫星侦察', '10s reveal · 15s cooldown': '看清 10 秒 · 等 15 秒再用', 'Scan already active ({0}s left)': '正在侦察，还有 {0} 秒', 'Scan recharging ({0}s)': '卫星还要等 {0} 秒', '📡 Satellite scan online — fog cleared': '📡 卫星打开了，雾散了',
@@ -83,7 +83,7 @@
     '💥 Kamikaze': '💥 撞击机', 'MG en route · crash AOE · 15s cd': '边飞边打，最后撞上去 · 等 15 秒再用', 'Kamikaze disarmed': '不撞了', 'Kamikaze rearming ({0}s)': '撞击机还要等 {0} 秒', '💥 Click on map to designate kamikaze target': '💥 点地图，选要撞的地方', '💥 Kamikaze inbound': '💥 撞击机来了',
     '✈✈ Carpet Bomb': '✈✈ 大轰炸', '{0}× bombs · 25s cd · friendly fire': '{0} 颗炸弹 · 等 25 秒再用 · 也会伤到自己人', 'Carpet bomber disarmed': '不轰炸了', 'Bomber rearming ({0}s)': '轰炸机还要等 {0} 秒', '✈✈ Click on map to designate carpet bomb run': '✈✈ 点地图，选要轰炸的地方', '✈✈ Carpet bomber inbound': '✈✈ 轰炸机来了',
     '⬣ Antimatter': '⬣ 黑洞炮', 'Pincurchin base · black hole · 1000 dmg · 10s cd': '变出一个黑洞 · 等 10 秒再用', 'Antimatter disarmed': '不发射了', 'Antimatter recharging ({0}s)': '黑洞炮还要等 {0} 秒', '⬣ Click on map to designate antimatter strike': '⬣ 点地图，选黑洞的地方', '⬣ LAUNCHING FROM NORTH SEA PINCURCHIN BASE': '⬣ 从北海基地发射了',
-    'KAMW (Antarctica) launch · 5×10¹⁸ dmg · dust + 120s toxic zone': '从南极发射 · 什么都变成灰 · 毒气留 120 秒', 'D-303 disarmed': '不发射了', 'D-303 recharging ({0}s)': 'D-303 还要等 {0} 秒', '☣ Click on map to designate D-303 strike': '☣ 点地图，选地方', '☣ D-303 LAUNCHED FROM JAPAN': '☣ D-303 从日本发射了', '☣ D-303 IMPACT — region scorched · 120s toxic zone': '☣ D-303 落下了，这里 120 秒都有毒',
+    'KAMW (Antarctica) launch · 5×10¹⁸ dmg · dust + 120s toxic zone': '从南极发射 · 什么都变成灰 · 毒气留 120 秒', 'D-303 disarmed': '不发射了', 'D-303 recharging ({0}s)': 'D-303 还要等 {0} 秒', '☣ Click on map to designate D-303 strike': '☣ 点地图，选地方', '☣ D-303 LAUNCHED FROM ANTARCTICA': '☣ D-303 从南极发射了', '☣ D-303 IMPACT — region scorched · 120s toxic zone': '☣ D-303 落下了，这里 120 秒都有毒',
     'Cancel': '不用了', 'deselect': '什么都不选',
 
     // the corner: what is ready, what has to wait
@@ -104,7 +104,7 @@
     'RUNNER': '跑得快', 'BRUTE': '大块头', 'ALPHA': '头目', 'SUMMONER': '会叫同伴', 'RUSHER': '会冲锋', 'BOMBER': '会爆炸', 'SUMMONER ALPHA': '会叫同伴的头目', 'RUSHER ALPHA': '会冲锋的头目', 'ALPHA ZOMBIE': '丧尸头目',
 
     // news
-    '✓ {country} cleared — hordes destroyed': '✓ {country}安全了，丧尸全没了', '🚚 Transport deployed — 2 Rifle Divs + 1 MG Div in field': '🚚 运兵车到了：2 队步枪，1 队机枪', '{0}× {what}': '{0} 队{what}', '{a} + {b}': '{a}，{b}', '🚢 {ship} → {what} ashore': '🚢 {ship}送上岸：{what}',
+    '✓ {country} cleared — hordes destroyed': '✓ {country}安全了，丧尸全没了', '🚚 Transport deployed — 2 Rifle Divs in the field': '🚚 运兵车放下了 2 队步枪兵', '{0}× {what}': '{0} 队{what}', '{a} + {b}': '{a}，{b}', '🚢 {ship} → {what} ashore': '🚢 {ship}送上岸：{what}',
     '✗ Forward Base destroyed': '✗ 前线基地没了', '✗ Artillery cannon wrecked': '✗ 大炮坏了', '📡 Decoy beacon expired': '📡 诱饵灯灭了', '✗ Fort fell': '✗ 堡垒丢了', '⛴ {ship} sunk': '⛴ {ship}沉了', '✚ {what} destroyed — wreck recovered': '✚ {what}坏了，拖回来了', '☣ {what} dusted by D-303': '☣ {what}被 D-303 变成了灰',
     '☠ {what} overrun — turned!': '☠ {what}被咬了，变成了丧尸！', '✚ {what} KIA — body recovered': '✚ {what}倒下了，抬回来了', '✗ {country} fallen — choose response from map': '✗ {country}丢了，点地图上的它，选怎么办', '✓ {country} civilians evacuated': '✓ {country}的人都撤走了', '☐ {country} abandoned — no civilians to infect': '☐ {country}没人了，也就不会变疫区',
     '☣ {country} is now a PANDEMIC ZONE': '☣ {country}变成疫区了', '☣ Seal broke — {country} is now a PANDEMIC ZONE': '☣ 没封住，{country}变成疫区了', '☣ {what} infected by toxic zone': '☣ {what}在毒气里被感染了', '⚠ {zone} unleashed an opening swarm': '⚠ {zone}冲出了第一群丧尸', '☠ {who} emerged from {zone}': '☠ {who}从{zone}出来了',

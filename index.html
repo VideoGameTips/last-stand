@@ -280,6 +280,11 @@ const WORLD_BUILDS=[
 // What a thing on the map is, by its id. Asked thousands of times a frame, so no searching through the list.
 const BUILD_BY_ID=new Map(WORLD_BUILDS.map(b=>[b.id,b]));
 function buildDef(id){return BUILD_BY_ID.get(id)}
+// '#4af' or '#a89060', only faintly there
+function faint(color,alpha){
+  const c=color.length===4?color.replace(/[0-9a-f]/gi,'$&$&'):color;
+  return c+Math.round(alpha*255).toString(16).padStart(2,'0');
+}
 function shotCooldown(def){return def.cooldown!=null?def.cooldown:def.rate;}
 const PLAYER_WORLD_WEAPONS={
   rifle:{name:'Rifle',color:'#4af',dmg:18,range:65,cooldown:30,aoe:0,visual:'rifle',kind:'ranged'},
@@ -538,8 +543,7 @@ const FACTION_BASES=[
   {name:'KAMW',full:'KAMW',lon:0,lat:-78,color:'#9f6'},
 ];
 FACTION_BASES.forEach(f=>{Object.assign(f,ll(f.lon,f.lat))});
-// Per-country starting military strength. Determines how many free cannons
-// (and possibly a wire ring) are pre-placed around each city at game start.
+// Per-country starting military strength: the strong ones begin with a wire ring around the capital.
 const MIL_RATING={
   usa:4,russia:4,china:4,
   india:3,uk:3,france:3,germany:3,japan:3,southkorea:3,northkorea:3,israel:3,iran:3,pakistan:3,turkey:3,
@@ -550,14 +554,8 @@ function spawnStarterMilitary(){
   WORLD_CITIES.forEach(c=>{
     if(c.status!=='safe')return; // skip Indonesia (already attacked)
     const tier=MIL_RATING[c.id]||1;
-    // Place `tier` cannons in a ring, plus one wire ring at the capital for tier ≥ 3.
-    for(let i=0;i<tier;i++){
-      const a=(i/tier)*Math.PI*2 + (c.id.charCodeAt(0)%7)*.3;
-      const rad=24+tier*4;
-      const cx=c.x+Math.cos(a)*rad,cy=c.y+Math.sin(a)*rad;
-      if(!isLand(cx,cy))continue;
-      worldStructures.push({type:'cannon',x:cx,y:cy,cooldown:0,hp:0,maxHp:0,state:'idle'});
-    }
+    // One wire ring at the capital for tier ≥ 3. (Free cannons stood here too, but without health: all
+    // gone in the first step. With them the world holds twice as long, so they stay away.)
     if(tier>=3){
       worldStructures.push({type:'wire',x:c.x,y:c.y,cooldown:0,hp:0,maxHp:0,state:'idle'});
     }
@@ -747,6 +745,15 @@ function getPlayableCountries(){
   list.push({id:'kamw',name:'KAMW'});
   return list;
 }
+// The nearest spot a soldier can stand on: not in the sea, and not in the gas of Chernobyl, which covers Kyiv.
+function dryGround(x,y){
+  const good=(x,y)=>isLand(x,y)&&!inToxicGasAt(x,y);
+  for(let r=0;r<=120;r+=4)for(let a=0;a<16;a++){
+    const tx=x+Math.cos(a*Math.PI/8)*r,ty=y+Math.sin(a*Math.PI/8)*r;
+    if(good(tx,ty))return{x:tx,y:ty};
+  }
+  return{x,y};
+}
 function spawnPlayerDivision(){
   const rifleDef=buildDef('rifle-div');
   if(!rifleDef)return;
@@ -762,6 +769,7 @@ function spawnPlayerDivision(){
     if(c){x=c.x;y=c.y+12}
   }
   if(x===undefined)return;
+  ({x,y}=dryGround(x,y));
   worldStructures.push({type:'rifle-div',x,y,cooldown:0,hp:rifleDef.hp,maxHp:rifleDef.hp,target:null,_player:true,_weapon:'rifle',_gatWarm:0});
 }
 function showCountryPicker(){
@@ -812,9 +820,10 @@ function openCityDialog(id){
     {label:'BACK',danger:true,onClick:hideDialog}
   ]);
 }
+function canEvacuate(c){return c.status==='warned'||c.status==='attacked'||c.status==='safe'}
 function startEvacuation(id){
   if(worldGold<EVAC_COST){flash(`Need $${EVAC_COST} world gold`,'#f66',1500);return}
-  const wc=WORLD_CITIES.find(c=>c.id===id);if(!wc||wc.evacuating||wc.evacuated)return;
+  const wc=WORLD_CITIES.find(c=>c.id===id);if(!wc||wc.evacuating||wc.evacuated||!canEvacuate(wc)){hideDialog();return}
   worldGold-=EVAC_COST;
   wc.evacuating=true;wc.evacTimer=EVAC_TIME;
   flash(`▲ Evacuating ${wc.name}…`,'#9cf',2000);
@@ -1087,7 +1096,7 @@ function buildWorldUI(){
     updateWorldUI();
   };
   uiEl.appendChild(am);
-  // D-303 — Japan-launched super-missile. Wipes ~all of China to dust, leaves 120s toxic zone.
+  // D-303 — super-missile launched from Antarctica. Wipes ~all of China to dust, leaves 120s toxic zone.
   const d303=document.createElement('div');d303.className='sBtn';d303.id='d303Btn';
   d303.innerHTML=`<div class="n" style="color:#9f6">☣ D-303</div><div class="c">$${D303_COST}</div><div class="d">KAMW (Antarctica) launch · 5×10¹⁸ dmg · dust + 120s toxic zone</div>`;
   d303.onclick=()=>{
@@ -1234,12 +1243,18 @@ function renderHotbar(){
 
 // ── INPUT ────────────────────────────────────────────────────────────────
 const keys={};let mouseDown=false;
+// By the place on the keyboard, not by the letter: with a Chinese input method the letters never arrive.
+const keyName=e=>/^Key[A-Z]$/.test(e.code)?e.code.slice(3).toLowerCase():(e.key||'').toLowerCase();
+const typing=e=>e.target instanceof Element&&e.target.matches('input,textarea,select,[contenteditable]');
 addEventListener('keydown',e=>{
-  keys[e.key.toLowerCase()]=true;
+  if(typing(e)||e.ctrlKey||e.metaKey||e.altKey)return;
+  keys[keyName(e)]=true;
   // Stop arrow keys from scrolling the page when the game is running.
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();
 },{passive:false});
-addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
+addEventListener('keyup',e=>{keys[keyName(e)]=false});
+// Whoever leaves the window lets go of every key, or the soldier would walk on alone.
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 canvas.addEventListener('mousemove',e=>{
   const r=canvas.getBoundingClientRect();mouseX=e.clientX-r.left;mouseY=e.clientY-r.top;
 });
@@ -1285,6 +1300,7 @@ canvas.addEventListener('click',e=>{
       const wx=(mx-canvas.width/2)/wCam.zoom+wCam.x;
       const wy=(my-canvas.height/2)/wCam.zoom+wCam.y;
       if(!isLand(wx,wy)){flash(`Must deploy on land`,'#f66',1400);return}
+      if(inToxicGasAt(wx,wy)){flash('Poison gas here — nobody can stand in it','#f66',1800);return}
       const mgDef=buildDef('mg-div');
       worldStructures.push({type:'mg-div',x:wx,y:wy,hp:mgDef.hp,maxHp:mgDef.hp,target:null,cooldown:0});
       armedAbility=null;emDeployCool=EMDEPLOY_COOLDOWN;
@@ -1347,7 +1363,7 @@ canvas.addEventListener('click',e=>{
       worldGold-=D303_COST;
       pendingD303s.push({tx:wx,ty:wy,fx:D303_LAUNCH.x,fy:D303_LAUNCH.y,phase:'flight',t:0});
       armedAbility=null;d303Cool=D303_COOLDOWN;
-      flash(`☣ D-303 LAUNCHED FROM JAPAN`,'#9f6',2400);
+      flash(`☣ D-303 LAUNCHED FROM ANTARCTICA`,'#9f6',2400);
       updateWorldUI();
       return;
     }
@@ -1393,6 +1409,7 @@ canvas.addEventListener('click',e=>{
         if(def.naval){
           if(isLand(wx,wy)){flash(`Naval units must be deployed in the ocean`,'#f66',1400);return}
         }else if(!def.air&&!isLand(wx,wy)){flash(`Ground units can't deploy in the ocean`,'#f66',1400);return}
+        if(def.mobile&&inToxicGasAt(wx,wy)){flash('Poison gas here — nobody can stand in it','#f66',1800);return}
         // Mobile divisions cannot be deployed too close to the ORIGINAL pandemic zones.
         // City-fall pandemic zones (those with a cityId) have no restriction.
         if(def.mobile){
@@ -1749,7 +1766,7 @@ function updateWorldStructures(){
             }
           }
           s._deployed=true;
-          flash(`🚚 Transport deployed — 2 Rifle Divs + 1 MG Div in field`,'#9b6',1400);
+          flash(`🚚 Transport deployed — 2 Rifle Divs in the field`,'#9b6',1400);
           // fall through so the transport itself can still target/fire this frame
         }
       }
@@ -2045,9 +2062,10 @@ function updateWorldStructures(){
     // Decoy beacons expire after `duration` ticks — restore each lured horde's original target.
     if(s.type==='decoy'){
       if((s.hp||0)>0)return true;
+      // The country it wanted may be lost by now: then it goes for another one.
       for(const h of hordes){
-        if(h._origTarget && h.target && Math.abs(h.target.x-s.x)<.5 && Math.abs(h.target.y-s.y)<.5){
-          h.target=h._origTarget;
+        if(h.target && !h.target.id && Math.abs(h.target.x-s.x)<.5 && Math.abs(h.target.y-s.y)<.5){
+          h.target=h._origTarget||pickHordeTarget(h.x,h.y)||h.target;
           h._origTarget=null;
           h.arrived=false;
         }
@@ -2063,7 +2081,7 @@ function updateWorldStructures(){
     }
     if(!def.mobile)return true;
     if(s.hp>0)return true;
-    // Transport that consumed itself by splitting — silent despawn.
+    // Turned into a horde by a toxic zone — silent despawn.
     if(s._consumed){if(pilotedShip===s)pilotedShip=null;return false}
     // Naval ships sink at sea — no zombification, no horde spawn.
     if(def.naval){
@@ -2174,18 +2192,18 @@ function retakeFallen(id){
   hideDialog();enterCity(id);
 }
 function chooseScorched(id){
+  const wc=WORLD_CITIES.find(c=>c.id===id);if(!wc||wc.status!=='fallen'){hideDialog();return}
   if(worldGold<400){flash('Need $400 world gold','#f66',1500);return}
   worldGold-=400;
-  const wc=WORLD_CITIES.find(c=>c.id===id);if(!wc)return;
   wc.status='scorched';wc.fallTimer=0;
   flash(`☢ ${CITY_DEF[id].country} scorched`,'#f80',2400);
   hideDialog();if(screen==='result')returnToMap();
 }
 const SEAL_TIME=1200; // 20s of containment, then the seal breaks
 function chooseSeal(id){
+  const wc=WORLD_CITIES.find(c=>c.id===id);if(!wc||wc.status!=='fallen'){hideDialog();return}
   if(worldGold<200){flash('Need $200 world gold','#f66',1500);return}
   worldGold-=200;
-  const wc=WORLD_CITIES.find(c=>c.id===id);if(!wc)return;
   wc.status='sealed';wc.fallTimer=0;wc.sealTimer=SEAL_TIME;
   flash(`🚫 ${CITY_DEF[id].name} sealed off — 20s`,'#fa4',2200);
   hideDialog();if(screen==='result')returnToMap();
@@ -2233,25 +2251,8 @@ function updateWorldMap(){
       if(d<nearestD){nearestD=d;nearestH=h}
     }
     if(nearestH)playerS.target=nearestH;
-    // Cache the player's home position once. Snap to nearest land tile so respawn lands on terra firma.
-    if(playerS._home===undefined){
-      let hx,hy;
-      if(playerCountry==='upkr'){const f=FACTION_BASES.find(b=>b.name==='UPKR');if(f){hx=f.x;hy=f.y+30}}
-      else if(playerCountry==='kamw'){const f=FACTION_BASES.find(b=>b.name==='KAMW');if(f){hx=f.x;hy=f.y-30}}
-      else{const c=WORLD_CITIES.find(c=>c.id===playerCountry);if(c){hx=c.x;hy=c.y+12}}
-      // Spiral outward to find a land tile near (hx,hy) — handles cities whose dots sit just off-polygon.
-      if(hx!==undefined&&!isLand(hx,hy)){
-        outer:for(let r=4;r<=80;r+=4){
-          for(let a=0;a<16;a++){
-            const ang=a*Math.PI/8;
-            const tx=hx+Math.cos(ang)*r,ty=hy+Math.sin(ang)*r;
-            if(isLand(tx,ty)){hx=tx;hy=ty;break outer}
-          }
-        }
-      }
-      playerS._home={x:hx,y:hy};
-      if(hx!==undefined){playerS.x=hx;playerS.y=hy}
-    }
+    // Where the division began: it comes back here from the sea.
+    if(playerS._home===undefined)playerS._home={x:playerS.x,y:playerS.y};
     // Drowning timer: counts up while player is in open water with no boat. Respawns after ~1.5s.
     const home=playerS._home;
     if(home&&!isLand(playerS.x,playerS.y)){
@@ -2461,7 +2462,7 @@ function updateWorldMap(){
       if(a.t>=ANTIMATTER_EXPLODE)a.phase='done';
     }
   }
-  // Tick D-303 missiles — flight from Japan → impact wipes ~all of China to dust + leaves a 120s toxic zone.
+  // Tick D-303 missiles — flight from Antarctica → impact wipes ~all of China to dust + leaves a 120s toxic zone.
   for(let i=pendingD303s.length-1;i>=0;i--){
     const d=pendingD303s[i];
     if(d.phase==='done'){pendingD303s.splice(i,1);continue;}
@@ -2514,7 +2515,7 @@ function updateWorldMap(){
       if(Math.hypot(s.x-z.x,s.y-z.y)<z.r){
         const tgt=pickHordeTarget(s.x,s.y);
         if(tgt)makeHorde(s.x,s.y,2,tgt);
-        s.hp=0; // killed (will be despawned by normal cleanup; not _dusted, the horde is the conversion)
+        s.hp=0;s._consumed=true; // the horde above is what became of it: the cleanup adds no second one
         flash(`☣ ${sd.name} infected by toxic zone`,'#9f6',1200);
       }
     }
@@ -3739,7 +3740,7 @@ function drawWorldMap(){
       for(let i=-2;i<=2;i++)ctx.fillRect(i*r*.5-1,-1.2,2,2.4);
       ctx.restore();
     }else if(def.mobile){
-      ctx.strokeStyle=def.color+'22';ctx.lineWidth=1;
+      ctx.strokeStyle=faint(def.color,.13);ctx.lineWidth=1;
       ctx.beginPath();ctx.arc(sp.x,sp.y,def.range*wCam.zoom,0,Math.PI*2);ctx.stroke();
       if(def.air){
         // Aircraft: shadow under + airframe pointing at target
@@ -5215,7 +5216,7 @@ function drawWorldMap(){
       ctx.strokeStyle=ok?def.color:'#f66';ctx.lineWidth=2;
       ctx.beginPath();ctx.arc(mouseX,mouseY,12,0,Math.PI*2);ctx.stroke();
       const rng=(def.range||def.radius||60)*wCam.zoom;
-      ctx.strokeStyle=ok?def.color+'88':'#f6688';ctx.setLineDash([4,4]);ctx.lineWidth=1;
+      ctx.strokeStyle=ok?faint(def.color,.53):'#f668';ctx.setLineDash([4,4]);ctx.lineWidth=1;
       ctx.beginPath();ctx.arc(mouseX,mouseY,rng,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
       ctx.restore();
       ctx.fillStyle=ok?'#fff':'#f88';ctx.font='12px Courier New';ctx.textAlign='center';
