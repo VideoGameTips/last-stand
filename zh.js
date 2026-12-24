@@ -106,7 +106,7 @@
     'CITY SAVED': '城市守住了', 'Your forces held the line.\nThe survivors have been evacuated.': '你的士兵守住了防线。\n活下来的人都离开了。', 'RETURN TO MAP': '回地图', '✓ {city} SAVED': '✓ {city}守住了',
     // the bar, the pause and the result
     'Skip the story': '跳过故事', 'Start': '开始', 'Next': '下一页', 'Choose a country': '选国家', 'Choose your country': '选你的国家',
-    'You command the last army.': '你指挥着最后一支军队。', 'Buy cannons, bases and troops, and put them on the map.': '买大炮、基地和士兵，放到地图上。', 'Walk with W A S D, shoot with E.': '按 W A S D 走，按 E 开火。', 'When half of all countries are lost, it is over.': '丢掉一半的国家，就结束了。',
+    'You command the last army.': '你指挥着最后一支军队。', 'Put cannons, bases and troops on the map.': '买大炮、基地和士兵，放到地图上。', 'Walk with W A S D, shoot with E.': '按 W A S D 走，按 E 开火。', 'When half of all countries are lost, it is over.': '丢掉一半的国家，就结束了。',
     'Pause': '暂停', 'Paused': '暂停了', 'Go on': '接着玩', 'Start over': '重新开始', 'Start over?': '真的重新开始？', 'This world will be gone.': '现在这个世界就没有了。',
     'WASD: walk\nE: shoot\nArrow keys: look around\nMouse wheel: closer or farther\nSpace: find your division\nEsc: pause': 'W A S D：走路\nE：开火\n方向键：看别的地方\n滚轮：放大、缩小\n空格：找到自己\nEsc：暂停',
     'Half of all countries are lost': '一半的国家丢了', 'Every country is lost': '所有的国家都丢了', 'You held for {0} days': '你守了 {0} 天', 'You can keep fighting, but the days after this no longer count.': '你可以接着守，不过后面的天数不算成绩了。', 'Play again': '再来一局', 'Keep fighting': '接着守', 'Look at the map': '看看地图',
