@@ -1374,7 +1374,10 @@ function rollMutation(){
   if(worldDay>=30&&r<.42)return 'bomber';
   return 'normal';
 }
+// Once the days no longer count, the map stops filling up: past this many a computer cannot keep up.
+const HORDES_AFTER=5000;
 function makeHorde(x,y,sz,target,mutation){
+  if(halfLost&&hordes.length>=HORDES_AFTER&&!/^alpha/.test(mutation||''))return;
   const mut=MUTATIONS[mutation]||MUTATIONS.normal;
   const hp=(40+sz*30)*mut.hpMul; // halved
   // Hordes now render as a single zombie — keep `members` empty (legacy code paths tolerate it).
