@@ -277,6 +277,9 @@ const WORLD_BUILDS=[
 {id:'carrier-ship',name:'Transport Carrier',cost:900,range:70,dmg:9,rate:25,color:'#7d8a5a',naval:true,mobile:true,spd:.55,hp:400,retreat:0,deployUnit:'rifle-div',deployCount:2,deployExtras:[{type:'mg-div',count:1}],deployTrigger:60,unlockDay:18,desc:'Drops 2 Rifle Divs + 1 MG Div on shore · keeps fighting'},
 {id:'aircraft-carrier',name:'Aircraft Carrier',cost:2000,range:130,minRange:30,dmg:30,rate:75,color:'#586b7a',naval:true,mobile:true,spd:.35,hp:800,retreat:0,deployUnit:'ak-plane',deployCount:3,deployTrigger:80,unlockDay:30,desc:'Cannon + 3 AK planes near shore · day 30+'}
 ];
+// What a thing on the map is, by its id. Asked thousands of times a frame, so no searching through the list.
+const BUILD_BY_ID=new Map(WORLD_BUILDS.map(b=>[b.id,b]));
+function buildDef(id){return BUILD_BY_ID.get(id)}
 function shotCooldown(def){return def.cooldown!=null?def.cooldown:def.rate;}
 const PLAYER_WORLD_WEAPONS={
   rifle:{name:'Rifle',color:'#4af',dmg:18,range:65,cooldown:30,aoe:0,visual:'rifle',kind:'ranged'},
@@ -560,7 +563,7 @@ function spawnStarterMilitary(){
     }
   });
   // Starter Forward Bases: one each at USA, Russia, China (the three founding superpowers).
-  const fobDef=WORLD_BUILDS.find(b=>b.id==='fob');
+  const fobDef=buildDef('fob');
   ['usa','russia','china'].forEach(id=>{
     const c=WORLD_CITIES.find(x=>x.id===id);
     if(!c)return;
@@ -569,8 +572,8 @@ function spawnStarterMilitary(){
   // UPKR garrison: a Fort flanked by 2 static MG divs guards the antimatter launch site.
   const upkr=FACTION_BASES.find(f=>f.name==='UPKR');
   if(upkr){
-    const fortDef=WORLD_BUILDS.find(b=>b.id==='fort');
-    const mgDef=WORLD_BUILDS.find(b=>b.id==='mg-div');
+    const fortDef=buildDef('fort');
+    const mgDef=buildDef('mg-div');
     worldStructures.push({type:'fort',x:upkr.x,y:upkr.y,cooldown:0,hp:fortDef.hp,maxHp:fortDef.hp,state:'idle'});
     worldStructures.push({type:'mg-div',x:upkr.x-18,y:upkr.y+8,cooldown:0,hp:mgDef.hp,maxHp:mgDef.hp,target:null,_static:true});
     worldStructures.push({type:'mg-div',x:upkr.x+18,y:upkr.y+8,cooldown:0,hp:mgDef.hp,maxHp:mgDef.hp,target:null,_static:true});
@@ -578,7 +581,7 @@ function spawnStarterMilitary(){
   // KAMW garrison: 3 static long-range artillery cannons guard the D-303 launch site.
   const kamw=FACTION_BASES.find(f=>f.name==='KAMW');
   if(kamw){
-    const cannonDef=WORLD_BUILDS.find(b=>b.id==='cannon');
+    const cannonDef=buildDef('cannon');
     for(let i=0;i<3;i++){
       const a=(i/3)*Math.PI*2 - Math.PI/2;
       const rad=22;
@@ -589,11 +592,14 @@ function spawnStarterMilitary(){
 const PANDEMIC_FOG_R=85;   // px radius of fog around each pandemic zone
 const FOREST_REVEAL=26;    // troops reveal hordes within this px range inside forest
 spawnStarterMilitary();
-function inForestAt(x,y){for(const f of FOREST_ZONES)if(Math.hypot(x-f.x,y-f.y)<f.r)return f;return null}
-function inSnowyAt(x,y){for(const s of SNOWY_ZONES)if(Math.hypot(x-s.x,y-s.y)<s.r)return s;return null}
-function inMountainAt(x,y){for(const m of MOUNTAIN_ZONES)if(Math.hypot(x-m.x,y-m.y)<m.r)return m;return null}
-function inToxicGasAt(x,y){for(const t of TOXIC_GAS_ZONES)if(Math.hypot(x-t.x,y-t.y)<t.r)return t;return null}
-function inPandemicFogAt(x,y){for(const z of PANDEMIC_ZONES){if((z.hp||0)<=0)continue;if(Math.hypot(x-z.x,y-z.y)<PANDEMIC_FOG_R)return z}return null}
+// Is (dx,dy) shorter than r? Most things are far apart, and those are sorted out without a square root.
+function within(dx,dy,r){return dx<r&&dx>-r&&dy<r&&dy>-r&&Math.hypot(dx,dy)<r}
+function zoneAt(zones,x,y){for(const z of zones)if(within(x-z.x,y-z.y,z.r))return z;return null}
+function inForestAt(x,y){return zoneAt(FOREST_ZONES,x,y)}
+function inSnowyAt(x,y){return zoneAt(SNOWY_ZONES,x,y)}
+function inMountainAt(x,y){return zoneAt(MOUNTAIN_ZONES,x,y)}
+function inToxicGasAt(x,y){return zoneAt(TOXIC_GAS_ZONES,x,y)}
+function inPandemicFogAt(x,y){for(const z of PANDEMIC_ZONES)if(z.hp>0&&within(x-z.x,y-z.y,PANDEMIC_FOG_R))return z;return null}
 // True if a unit at (ax,ay) cannot detect/target something at (tx,ty) due to fog/forest.
 function fogBlocks(ax,ay,tx,ty){
   if(scanActive>0)return false; // satellite scan reveals everything for friendlies
@@ -742,7 +748,7 @@ function getPlayableCountries(){
   return list;
 }
 function spawnPlayerDivision(){
-  const rifleDef=WORLD_BUILDS.find(b=>b.id==='rifle-div');
+  const rifleDef=buildDef('rifle-div');
   if(!rifleDef)return;
   let x,y;
   if(playerCountry==='upkr'){
@@ -1119,7 +1125,7 @@ function buildLockReason(b){
 }
 function updateWorldUI(){
   worldBtnEls.forEach(el=>{
-    const b=WORLD_BUILDS.find(x=>x.id===el.dataset.id);
+    const b=buildDef(el.dataset.id);
     const lockMsg=buildLockReason(b);
     el.classList.toggle('cant',worldGold<b.cost||!!lockMsg);
     el.classList.toggle('sel',buildMode===b.id);
@@ -1129,7 +1135,7 @@ function updateWorldUI(){
   if(stats){
     const cn=worldStructures.filter(s=>s.type==='cannon').length;
     const fb=worldStructures.filter(s=>s.type==='fob').length;
-    const dv=worldStructures.filter(s=>{const d=WORLD_BUILDS.find(b=>b.id===s.type);return d&&d.mobile}).length;
+    const dv=worldStructures.filter(s=>{const d=buildDef(s.type);return d&&d.mobile}).length;
     const def=Object.values(defenses).filter(d=>!d.result).length;
     const scanStatus=scanActive>0?`<div style="color:#5cf">📡 SCAN ${Math.ceil(scanActive/60)}s</div>`:scanCool>0?`<div style="color:#888">📡 cd ${Math.ceil(scanCool/60)}s</div>`:'';
     const airBtn=document.getElementById('airBtn');
@@ -1279,7 +1285,7 @@ canvas.addEventListener('click',e=>{
       const wx=(mx-canvas.width/2)/wCam.zoom+wCam.x;
       const wy=(my-canvas.height/2)/wCam.zoom+wCam.y;
       if(!isLand(wx,wy)){flash(`Must deploy on land`,'#f66',1400);return}
-      const mgDef=WORLD_BUILDS.find(b=>b.id==='mg-div');
+      const mgDef=buildDef('mg-div');
       worldStructures.push({type:'mg-div',x:wx,y:wy,hp:mgDef.hp,maxHp:mgDef.hp,target:null,cooldown:0});
       armedAbility=null;emDeployCool=EMDEPLOY_COOLDOWN;
       flash(`⚡ MG Division deployed`,'#fc6',1600);
@@ -1353,7 +1359,7 @@ canvas.addEventListener('click',e=>{
       let shipIdx=-1;
       for(let i=0;i<worldStructures.length;i++){
         const s2=worldStructures[i];
-        const sd=WORLD_BUILDS.find(b=>b.id===s2.type);
+        const sd=buildDef(s2.type);
         if(!sd||!sd.naval||(s2.hp||0)<=0)continue;
         if(Math.hypot((s2.x-wx),(s2.y-wy))<14){shipIdx=i;break}
       }
@@ -1364,7 +1370,7 @@ canvas.addEventListener('click',e=>{
           const ship=worldStructures[shipIdx];
           if(pilotedShip===ship){pilotedShip=null;flash(`Autopilot resumed`,'#9cf',1400)}
           else{pilotedShip=ship;ship.dest=null;
-            const sd=WORLD_BUILDS.find(b=>b.id===ship.type);
+            const sd=buildDef(ship.type);
             flash(`⛴ Piloting ${sd.name} — click water to set heading`,'#9cf',2200);
           }
           _shipClickIdx=-1;_shipClickT=0;
@@ -1380,7 +1386,7 @@ canvas.addEventListener('click',e=>{
       }
     }
     if(buildMode){
-      const def=WORLD_BUILDS.find(b=>b.id===buildMode);
+      const def=buildDef(buildMode);
       if(def&&worldGold>=def.cost){
         const wx=(mx-canvas.width/2)/wCam.zoom+wCam.x;
         const wy=(my-canvas.height/2)/wCam.zoom+wCam.y;
@@ -1482,6 +1488,9 @@ function spawnHorde(){
 }
 
 function updateHordes(){
+  const wireDef=buildDef('wire'),cpDef=buildDef('checkpoint');
+  const barriers=worldStructures.filter(s=>s.type==='wire'||s.type==='checkpoint');
+  const prey=worldStructures.filter(s=>{const def=buildDef(s.type);return def&&(def.mobile||s.type==='fob')});
   hordes.forEach(h=>{
     h.age++;
     // Summoner Alpha: continuously spawns small "meat shield" hordes in front of itself
@@ -1496,16 +1505,14 @@ function updateHordes(){
       }
     }
     // Barbed wire: slow + bleed hordes inside any wire radius.
-    const wireDef=WORLD_BUILDS.find(b=>b.id==='wire');
-    const cpDef=WORLD_BUILDS.find(b=>b.id==='checkpoint');
     let slowFactor=1;
-    for(const w of worldStructures){
+    for(const w of barriers){
       if(w.type==='wire'){
-        if(Math.hypot(h.x-w.x,h.y-w.y)<wireDef.radius){
+        if(within(h.x-w.x,h.y-w.y,wireDef.radius)){
           slowFactor=Math.min(slowFactor,wireDef.slow);
           h.hp-=wireDef.dmg;
         }
-      }else if(w.type==='checkpoint'){
+      }else{
         const dx=h.x-w.x,dy=h.y-w.y,d=Math.hypot(dx,dy);
         if(d<cpDef.radius){
           slowFactor=Math.min(slowFactor,cpDef.slow);
@@ -1527,14 +1534,11 @@ function updateHordes(){
     // Arrived hordes use a wider sense range — they chew anything that comes close to the city.
     const senseR=h.arrived?70:55;
     let block=null,bd=Infinity;
-    for(const s of worldStructures){
-      const def=WORLD_BUILDS.find(b=>b.id===s.type);
-      if(!def)continue;
-      const attackable=def.mobile||s.type==='fob';
-      if(!attackable||(s.hp||0)<=0)continue;
-      if(fogBlocks(h.x,h.y,s.x,s.y))continue;
-      const ddx=s.x-h.x,ddy=s.y-h.y,dd=Math.hypot(ddx,ddy);
-      if(dd<senseR&&dd<bd){bd=dd;block=s}
+    for(const s of prey){
+      const ddx=s.x-h.x,ddy=s.y-h.y;
+      if(!within(ddx,ddy,senseR)||(s.hp||0)<=0)continue;
+      const dd=Math.hypot(ddx,ddy);
+      if(dd<bd&&!fogBlocks(h.x,h.y,s.x,s.y)){bd=dd;block=s}
     }
     if(block){
       const bdx=block.x-h.x,bdy=block.y-h.y,bdd=Math.hypot(bdx,bdy)||1;
@@ -1566,7 +1570,7 @@ function updateHordes(){
         const exp=(MUTATIONS.bomber&&MUTATIONS.bomber.explode)||{radius:55,dmg:80};
         bomberBlasts.push({x:h.x,y:h.y,radius:exp.radius,dmg:exp.dmg,t:0,dur:24});
         for(const s of worldStructures){
-          const sd=WORLD_BUILDS.find(b=>b.id===s.type);
+          const sd=buildDef(s.type);
           if(!sd||(s.hp||0)<=0)continue;
           if(!sd.mobile&&!sd.hp)continue;
           if(Math.hypot(s.x-h.x,s.y-h.y)<exp.radius)s.hp-=exp.dmg;
@@ -1589,11 +1593,12 @@ function updateHordes(){
   // If a city was under siege (attacked/fallen) and all hordes targeting it
   // are wiped out before it turns into a pandemic zone, it's saved — and can
   // be attacked again later.
+  const targeted=new Set();
+  for(const h of hordes)if(h.hp>0)targeted.add(h.target);
   WORLD_CITIES.forEach(c=>{
     if(c.status!=='attacked'&&c.status!=='warned'&&c.status!=='fallen')return;
     if(defenses[c.id]&&!defenses[c.id].result)return; // active player defense
-    const stillTargeted=hordes.some(h=>h.target===c&&h.hp>0);
-    if(stillTargeted)return;
+    if(targeted.has(c))return;
     c.status='safe';
     c.attackedTimer=0;
     c.fallTimer=0;
@@ -1701,7 +1706,7 @@ function updateWorldStructures(){
     if(ot.status==='saved'||ot.status==='scorched'||ot.status==='sealed'||ot.status==='deserted')h._origTarget=null;
   }
   worldStructures.forEach(s=>{
-    const def=WORLD_BUILDS.find(b=>b.id===s.type);if(!def)return;
+    const def=buildDef(s.type);if(!def)return;
     if(def.mobile){
       // Toxic gas zones: any troop inside is converted to harmless toxic gas.
       if(inToxicGasAt(s.x,s.y)&&!s._toxicGas){
@@ -1715,15 +1720,14 @@ function updateWorldStructures(){
       let target=null,minD=Infinity;
       const searchR=Math.max(def.range||0, 500);
       forHordesInRadius(s.x,s.y,searchR,(h,d)=>{
-        if(fogBlocks(s.x,s.y,h.x,h.y))return;
         // Naval cannons & long-barrel guns can't depress low enough to hit point-blank targets.
         if(def.minRange&&d<def.minRange)return;
-        if(d<minD){minD=d;target=h}
+        if(d<minD&&!fogBlocks(s.x,s.y,h.x,h.y)){minD=d;target=h}
       });
       // Transport: when a horde is in trigger range, drop its payload (rifle divs + extras) ONCE.
       // Transport itself sticks around with light weapons after deploying.
       if(def.splitInto&&!s._deployed&&target&&minD<def.splitTrigger&&worldPrepTimer<=0){
-        const childDef=WORLD_BUILDS.find(b=>b.id===def.splitInto);
+        const childDef=buildDef(def.splitInto);
         if(childDef){
           // Total payload = main split + any extras, distributed around the transport in a ring.
           const extras=def.splitExtras||[];
@@ -1735,7 +1739,7 @@ function updateWorldStructures(){
             worldStructures.push({type:def.splitInto,x:s.x+Math.cos(a)*8,y:s.y+Math.sin(a)*8,cooldown:0,hp:childDef.hp,maxHp:childDef.hp,state:'idle'});
           }
           for(const ex of extras){
-            const exDef=WORLD_BUILDS.find(b=>b.id===ex.type);
+            const exDef=buildDef(ex.type);
             if(!exDef)continue;
             for(let j=0;j<ex.count;j++,idx++){
               const a=(idx/total)*Math.PI*2;
@@ -1823,7 +1827,7 @@ function updateWorldStructures(){
           let coverMul=1;
           for(const f of worldStructures){
             if(f.type!=='fort'||(f.hp||0)<=0)continue;
-            const fd=WORLD_BUILDS.find(b=>b.id==='fort');
+            const fd=buildDef('fort');
             if(Math.hypot(f.x-s.x,f.y-s.y)<(fd.coverRadius||0))coverMul=Math.min(coverMul,fd.coverMul);
           }
           s.hp-=.15*(target.size||1)*coverMul;
@@ -1917,7 +1921,7 @@ function updateWorldStructures(){
         }
         if(shoreX!==null&&shoreD<=def.deployTrigger){
           s._deployed=true;
-          const childDef=WORLD_BUILDS.find(b=>b.id===def.deployUnit);
+          const childDef=buildDef(def.deployUnit);
           if(childDef){
             const extras=def.deployExtras||[];
             let total=def.deployCount;
@@ -1938,11 +1942,11 @@ function updateWorldStructures(){
             let idx=0;
             for(let i=0;i<def.deployCount;i++,idx++)placeAt(def.deployUnit,childDef,idx);
             for(const ex of extras){
-              const exDef=WORLD_BUILDS.find(b=>b.id===ex.type);
+              const exDef=buildDef(ex.type);
               if(!exDef)continue;
               for(let j=0;j<ex.count;j++,idx++)placeAt(ex.type,exDef,idx);
             }
-            const summary=extras.length?`${def.deployCount}× ${childDef.name} + ${extras.map(e=>`${e.count}× ${WORLD_BUILDS.find(b=>b.id===e.type)?.name||e.type}`).join(' + ')}`:`${def.deployCount}× ${childDef.name}`;
+            const summary=extras.length?`${def.deployCount}× ${childDef.name} + ${extras.map(e=>`${e.count}× ${buildDef(e.type)?.name||e.type}`).join(' + ')}`:`${def.deployCount}× ${childDef.name}`;
             flash(`🚢 ${def.name} → ${summary} ashore`,'#9bf',2400);
             // Carrier sticks around after deploy — it has its own light naval weapon.
           }
@@ -1954,9 +1958,7 @@ function updateWorldStructures(){
       // Zombies inside the minRange deadzone cannot be hit — gun arcs lob too far for close targets.
       const minR=def.minRange||0;
       forHordesInRadius(s.x,s.y,def.range,(h,d)=>{
-        if(d<=minR)return;
-        if(fogBlocks(s.x,s.y,h.x,h.y))return;
-        if(d<minD){minD=d;target=h}
+        if(d>minR&&d<minD&&!fogBlocks(s.x,s.y,h.x,h.y)){minD=d;target=h}
       });
       s.target=target;
       if(target&&s.cooldown<=0&&worldPrepTimer<=0){target.hp-=def.dmg;s.cooldown=shotCooldown(def);s.flash=14;spawnTracer(s,target,def)}
@@ -1984,7 +1986,7 @@ function updateWorldStructures(){
           forHordesInRadius(s.x,s.y,aoe,h=>{ h.hp-=def.dmg; });
           for(const o of worldStructures){
             if(o===s)continue;
-            const od=WORLD_BUILDS.find(b=>b.id===o.type);
+            const od=buildDef(o.type);
             if(!od||(o.hp||0)<=0)continue;
             if(!od.mobile&&!od.hp)continue;
             if(Math.hypot(o.x-s.x,o.y-s.y)<aoe)o.hp-=def.dmg*.6;
@@ -2000,8 +2002,7 @@ function updateWorldStructures(){
       s.cooldown=(s.cooldown||0)-1;
       let target=null,minD=Infinity;
       forHordesInRadius(s.x,s.y,def.range,(h,d)=>{
-        if(fogBlocks(s.x,s.y,h.x,h.y))return;
-        if(d<minD){minD=d;target=h}
+        if(d<minD&&!fogBlocks(s.x,s.y,h.x,h.y)){minD=d;target=h}
       });
       s.target=target;
       if(target&&s.cooldown<=0&&worldPrepTimer<=0){target.hp-=def.dmg;s.cooldown=shotCooldown(def);s.flash=12;spawnTracer(s,target,def)}
@@ -2009,11 +2010,11 @@ function updateWorldStructures(){
     }
   });
   // Field hospitals: heal nearby divisions (passive aura)
-  const hospitalDef=WORLD_BUILDS.find(b=>b.id==='hospital');
+  const hospitalDef=buildDef('hospital');
   worldStructures.forEach(h=>{
     if(h.type!=='hospital')return;
     worldStructures.forEach(s=>{
-      const def=WORLD_BUILDS.find(b=>b.id===s.type);
+      const def=buildDef(s.type);
       if(!def||!def.mobile||(s.hp||0)<=0||s.hp>=def.hp)return;
       if(Math.hypot(s.x-h.x,s.y-h.y)<hospitalDef.radius){
         s.hp=Math.min(def.hp,s.hp+hospitalDef.heal);
@@ -2021,7 +2022,7 @@ function updateWorldStructures(){
     });
   });
   worldStructures=worldStructures.filter(s=>{
-    const def=WORLD_BUILDS.find(b=>b.id===s.type);
+    const def=buildDef(s.type);
     if(!def)return true;
     // Forward Bases are destructible too — remove with a flash, no reanimation.
     if(s.type==='fob'){
@@ -2221,7 +2222,7 @@ function updateWorldMap(){
   // Player division control: WASD moves, E fires.
   const playerS=worldStructures.find(u=>u._player&&(u.hp||0)>0);
   if(playerS){
-    const pdef=WORLD_BUILDS.find(b=>b.id===playerS.type);
+    const pdef=buildDef(playerS.type);
     // Auto-aim: always face the nearest zombie globally so the weapon points at the threat.
     let nearestH=null,nearestD=Infinity;
     for(const h of hordes){
@@ -2254,7 +2255,7 @@ function updateWorldMap(){
     if(home&&!isLand(playerS.x,playerS.y)){
       let nb=false;
       for(const u of worldStructures){
-        const ud=WORLD_BUILDS.find(b=>b.id===u.type);
+        const ud=buildDef(u.type);
         if(!ud||!ud.naval||(u.hp||0)<=0)continue;
         if(Math.hypot(u.x-playerS.x,u.y-playerS.y)<35){nb=true;break}
       }
@@ -2285,7 +2286,7 @@ function updateWorldMap(){
       let nearBoat=false;
       if(!onLand){
         for(const u of worldStructures){
-          const ud=WORLD_BUILDS.find(b=>b.id===u.type);
+          const ud=buildDef(u.type);
           if(!ud||!ud.naval||(u.hp||0)<=0)continue;
           if(Math.hypot(u.x-nx,u.y-ny)<35){nearBoat=true;break}
         }
@@ -2333,7 +2334,7 @@ function updateWorldMap(){
           if(Math.hypot(h.x-k.tx,h.y-k.ty)<KAMIKAZE_AOE)h.hp-=KAMIKAZE_DMG;
         }
         for(const s of worldStructures){
-          const sd=WORLD_BUILDS.find(b=>b.id===s.type);
+          const sd=buildDef(s.type);
           if(!sd||(s.hp||0)<=0)continue;
           if(!sd.mobile&&!sd.hp)continue;
           if(Math.hypot(s.x-k.tx,s.y-k.ty)<KAMIKAZE_AOE)s.hp-=KAMIKAZE_DMG;
@@ -2388,7 +2389,7 @@ function updateWorldMap(){
         if(Math.hypot(h.x-bx,h.y-by)<CARPET_BOMB_AOE)h.hp-=CARPET_BOMB_DMG;
       }
       for(const s of worldStructures){
-        const sd=WORLD_BUILDS.find(b=>b.id===s.type);
+        const sd=buildDef(s.type);
         if(!sd||(s.hp||0)<=0)continue;
         if(!sd.mobile&&!sd.hp)continue;
         if(Math.hypot(s.x-bx,s.y-by)<CARPET_BOMB_AOE)s.hp-=CARPET_BOMB_DMG;
@@ -2430,7 +2431,7 @@ function updateWorldMap(){
       });
       // Also pull friendly mobile units toward the singularity (it's antimatter — friendly fire).
       for(const s of worldStructures){
-        const sd=WORLD_BUILDS.find(b=>b.id===s.type);
+        const sd=buildDef(s.type);
         if(!sd||!sd.mobile||(s.hp||0)<=0)continue;
         const dx=a.tx-s.x,dy=a.ty-s.y,d=Math.hypot(dx,dy)||1;
         if(d>ANTIMATTER_BH_RADIUS)continue;
@@ -2442,7 +2443,7 @@ function updateWorldMap(){
         // Final detonation — 1000 dmg in small splash. Friendly fire too.
         forHordesInRadius(a.tx,a.ty,ANTIMATTER_EXPLODE_AOE,h=>{ h.hp-=ANTIMATTER_EXPLODE_DMG; });
         for(const s of worldStructures){
-          const sd=WORLD_BUILDS.find(b=>b.id===s.type);
+          const sd=buildDef(s.type);
           if(!sd||(s.hp||0)<=0)continue;
           if(!sd.mobile&&!sd.hp)continue;
           if(Math.hypot(s.x-a.tx,s.y-a.ty)<ANTIMATTER_EXPLODE_AOE)s.hp-=ANTIMATTER_EXPLODE_DMG;
@@ -2505,7 +2506,7 @@ function updateWorldMap(){
     // Friendly units that wander in → instantly zombified (turn into a horde at their spot).
     for(let j=worldStructures.length-1;j>=0;j--){
       const s=worldStructures[j];
-      const sd=WORLD_BUILDS.find(b=>b.id===s.type);
+      const sd=buildDef(s.type);
       if(!sd||!sd.mobile||(s.hp||0)<=0)continue;
       if(sd.naval||sd.noInfect)continue; // ships and mechs aren't infectable
       if(Math.hypot(s.x-z.x,s.y-z.y)<z.r){
@@ -2538,7 +2539,7 @@ function updateWorldMap(){
       }
       // Friendly fire — chip player units inside the kill zone too.
       for(const s of worldStructures){
-        const sd=WORLD_BUILDS.find(b=>b.id===s.type);
+        const sd=buildDef(s.type);
         if(!sd||(s.hp||0)<=0)continue;
         if(!sd.mobile&&!sd.hp)continue;
         if(Math.hypot(s.x-m.x,s.y-m.y)<MGSTRIKE_CORRIDOR*.7){
@@ -2569,7 +2570,7 @@ function updateWorldMap(){
         }
         // Friendly fire — soldiers and artillery cannons in the blast die too.
         for(const s of worldStructures){
-          const sd=WORLD_BUILDS.find(b=>b.id===s.type);
+          const sd=buildDef(s.type);
           if(!sd||(s.hp||0)<=0)continue;
           if(!sd.mobile&&s.type!=='cannon'&&s.type!=='fort')continue;
           if(Math.hypot(s.x-a.x,s.y-a.y)<AIRSTRIKE_AOE)s.hp-=AIRSTRIKE_DMG;
@@ -2594,7 +2595,7 @@ function updateWorldMap(){
       }
       // Friendly fire — anything inside the radius is gone, including FOBs and divisions.
       for(const s of worldStructures){
-        const sd=WORLD_BUILDS.find(b=>b.id===s.type);
+        const sd=buildDef(s.type);
         if(!sd||(s.hp||0)<=0)continue;
         // skip pure aura buildings without HP (wire, hospital, checkpoint, cannon = hp 0)
         if(!sd.mobile&&!sd.hp)continue;
@@ -3325,7 +3326,7 @@ function drawWorldMap(){
   // Deployment overlay — red exclusion rings around the ORIGINAL pandemic zones only
   // (city-fall zones don't restrict deployment).
   if(buildMode){
-    const placingDef=WORLD_BUILDS.find(b=>b.id===buildMode);
+    const placingDef=buildDef(buildMode);
     if(placingDef&&placingDef.mobile){
       ctx.save();
       PANDEMIC_ZONES.forEach(z=>{
@@ -3495,7 +3496,7 @@ function drawWorldMap(){
 
   // Structures
   worldStructures.forEach(s=>{
-    const def=WORLD_BUILDS.find(b=>b.id===s.type);if(!def)return;
+    const def=buildDef(s.type);if(!def)return;
     // Mobile units in pandemic fog: barely visible (20% opacity) unless the satellite scan is up.
     const fogged=def.mobile&&inPandemicFogAt(s.x,s.y)&&scanActive<=0;
     if(fogged){ctx.save();ctx.globalAlpha=.2}
@@ -5211,7 +5212,7 @@ function drawWorldMap(){
 
   // Build cursor preview
   if(buildMode){
-    const def=WORLD_BUILDS.find(b=>b.id===buildMode);
+    const def=buildDef(buildMode);
     if(def){
       const ok=worldGold>=def.cost;
       ctx.save();ctx.globalAlpha=.6;
