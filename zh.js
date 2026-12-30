@@ -26,7 +26,7 @@
     ...places, ...people,
 
     // the story at the beginning: every line is a text of its own
-    'Last Stand — Zombie Outbreak': '最后防线', 'LAST STAND': '最后防线', 'A zombie outbreak story.': '守住最后的国家', 'DAY {0}': '第 {0} 天',
+    'Last Stand · 最后防线': '最后防线', 'LAST STAND': '最后防线', 'A zombie outbreak story.': '守住最后的国家', 'DAY {0}': '第 {0} 天',
     'Kinshasa, DR Congo': '刚果（金），金沙萨', 'A nurse at Mama Yemo Hospital reports patients': '医院里的一个护士报告说，', 'with unusual aggression and bite wounds.': '有些病人特别凶，身上还有咬伤。', 'She is the first victim.': '她成了第一个受害的人。',
     'Central Africa': '非洲中部', 'The WHO declares an emergency.': '世界卫生组织宣布：情况紧急。', 'Hospitals overwhelmed. Cities fall.': '医院挤满了人，城市一座座丢掉。', 'The dead do not stay dead.': '倒下的人，又站了起来。',
     'Worldwide': '全世界', 'The infection crosses every ocean.': '病毒越过了每一片大海。', 'Governments collapse. Borders close.': '政府垮了，国境关了。', 'Hordes move between cities.': '一群群丧尸，从这座城走到那座城。',
